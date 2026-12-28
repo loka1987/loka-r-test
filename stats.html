@@ -294,7 +294,7 @@ async function fetchSummary(){
 }
 
 async function start(){
- await piLogin();
+ if(!tokenFromUrl()) await piLogin();
  const status=document.getElementById("status");
  const data=await fetchSummary();
  if(!data||!data.stats){ notFound(); return; }
