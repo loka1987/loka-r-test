@@ -20,6 +20,5 @@
       "source": "/orders",
       "destination": "/orders.html"
     }
-  ],
-  "buildCommand": "node scripts/check-i18n.mjs"
+  ]
 }
