@@ -120,9 +120,10 @@ export default async function handler(req, res) {
     return res.status(503).json({ code: 'store_not_configured' });
   }
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  const P = process.env.SUPABASE_TABLE_PREFIX || '';
   try {
     const r = await fetch(
-      `${url}/rest/v1/products?select=id,seller_name,name,name_ar,name_en,description,description_ar,description_en,details,details_ar,details_en,price,category,image_url,status,created_at&status=eq.active&order=created_at.desc&limit=200`,
+      `${url}/rest/v1/${P}products?select=id,seller_name,name,name_ar,name_en,description,description_ar,description_en,details,details_ar,details_en,price,category,image_url,status,created_at&status=eq.active&order=created_at.desc&limit=200`,
       { headers }
     );
     if (!r.ok) {
@@ -134,7 +135,7 @@ export default async function handler(req, res) {
     const ratings = {};
     if (ids.length) {
       const rr = await fetch(
-        `${url}/rest/v1/product_reviews?select=product_id,stars&status=eq.active&product_id=in.(${ids.join(',')})&limit=2000`,
+        `${url}/rest/v1/${P}product_reviews?select=product_id,stars&status=eq.active&product_id=in.(${ids.join(',')})&limit=2000`,
         { headers }
       );
       if (rr.ok) {
