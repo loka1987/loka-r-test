@@ -102,6 +102,10 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 <script>
 "use strict";
 
+let luckTexts = null;
+const LUCK_HEART='<svg class="luck-heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 21s-7.2-4.6-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19.2 16.4 12 21 12 21z"/><path fill="rgba(255,255,255,.55)" d="M12 18.6s-5-3.3-6.6-6.5A3.6 3.6 0 0 1 12 9.4z"/></svg>';
+const LUCK_SPARKS='<span class="luck-spark" style="top:14px;left:22px"></span><span class="luck-spark s2" style="top:26px;right:26px"></span><span class="luck-spark s3" style="bottom:20px;left:34px"></span><span class="luck-spark s4" style="bottom:34px;right:18px"></span><span class="luck-spark s5" style="top:50%;left:10px"></span>';
+
 /* Language lives in i18n.js. This page stores keys and calls t() at render time. */
 function lokaToggle(){ Loka.toggleLang(); }
 function refreshLoginButton(){
