@@ -53,8 +53,23 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 .luck-banner{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,#54218a,#8a3fb0);color:#fff;text-decoration:none;border:1px solid #7b4bb0}
 .luck-banner .luck-title{font-size:20px;font-weight:900;color:var(--gold)}
 .luck-banner .luck-sub{font-size:14px;color:#e6d9f5}
-.luck-box{margin-top:14px;padding:18px;border-radius:14px;background:linear-gradient(135deg,#3a2560,#54218a);border:1px solid #7b4bb0}
-.luck-msg{font-size:19px;line-height:1.8;color:#fff;margin:0}
+.luck-card{position:relative;margin:16px 0 4px;padding:26px 22px 24px;border-radius:22px;
+ background:linear-gradient(135deg,#ff9152 0%,#f7c948 42%,#c94bd6 100%);
+ box-shadow:0 16px 36px rgba(201,75,214,.28),0 10px 24px rgba(247,201,72,.22),inset 0 2px 0 rgba(255,255,255,.45);
+ border:1px solid rgba(255,255,255,.5);overflow:hidden;animation:luckIn .55s cubic-bezier(.2,.8,.2,1) both}
+.luck-card .luck-heart{display:block;margin:0 auto 12px;width:36px;height:36px;position:relative;z-index:2;
+ filter:drop-shadow(0 3px 5px rgba(60,10,60,.28));animation:luckBeat 2.8s ease-in-out infinite}
+.luck-card .luck-msg{position:relative;z-index:2;margin:0;font-size:23px;line-height:1.6;font-weight:800;color:#2b0f36;text-align:center;letter-spacing:.2px}
+.luck-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.85;animation:luckTwinkle 2.6s ease-in-out infinite;z-index:1}
+.luck-spark.s2{width:10px;height:10px;animation-delay:.4s}
+.luck-spark.s3{width:5px;height:5px;animation-delay:.9s}
+.luck-spark.s4{width:6px;height:6px;animation-delay:1.3s}
+.luck-spark.s5{width:9px;height:9px;animation-delay:1.7s}
+@keyframes luckIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes luckTwinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes luckBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media(max-width:600px){.luck-card{padding:22px 16px 20px;border-radius:18px}.luck-card .luck-msg{font-size:20px;line-height:1.65}}
+@media(prefers-reduced-motion:reduce){.luck-card,.luck-spark,.luck-card .luck-heart{animation:none}}
 .hero-wrap{border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#5a2490,#f5bd45);aspect-ratio:3/2;display:flex;align-items:center;justify-content:center}
 .hero-wrap .hero-img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
 </style>
@@ -240,6 +255,9 @@ const LOKA_RULES = [
 ];
 
 let luckTexts = null;
+const LUCK_HEART='<svg class="luck-heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 21s-7.2-4.6-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19.2 16.4 12 21 12 21z"/><path fill="rgba(255,255,255,.55)" d="M12 18.6s-5-3.3-6.6-6.5A3.6 3.6 0 0 1 12 9.4z"/></svg>';
+const LUCK_SPARKS='<span class="luck-spark" style="top:14px;left:22px"></span><span class="luck-spark s2" style="top:26px;right:26px"></span><span class="luck-spark s3" style="bottom:20px;left:34px"></span><span class="luck-spark s4" style="bottom:34px;right:18px"></span><span class="luck-spark s5" style="top:50%;left:10px"></span>';
+
 let LOKA_LANG = (function(){ try { return localStorage.getItem("loka_lang") === "en" ? "en" : "ar"; } catch(e){ return "ar"; } })();
 let LOKA_BUSY = false;
 const LOKA_ORIG = new WeakMap();
@@ -423,7 +441,7 @@ function render(data){
   +(String(product.details||"").trim()?'<div class="details">'+escapeHTML(product.details)+'</div>':'')
   +(String(product.category||"").trim().toLowerCase()==="luck"
     ? (luckTexts
-      ? '<div class="luck-box"><div class="luck-msg">'+escapeHTML(luckLine())+'</div></div><div class="note">'+(LOKA_LANG==="en"?"Your luck comes once — this is your message.":"حظك بيجي مرة واحدة — دي رسالتك.")+'</div>'
+      ? '<div class="luck-card">'+LUCK_SPARKS+LUCK_HEART+'<div class="luck-msg">'+escapeHTML(luckLine())+'</div></div><div class="note">'+(LOKA_LANG==="en"?"Your luck comes once — this is your message.":"حظك بيجي مرة واحدة — دي رسالتك.")+'</div>'
       : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" onclick="buyNow()" style="flex:1 1 140px">'+(LOKA_LANG==="en"?"See your luck — ":"اعرف حظك — ")+'<span dir="ltr">'+Number(product.price)+' Pi</span></button></div><div class="note" id="addNote"></div>')
     : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="add" onclick="addToCart()" style="flex:1 1 140px;margin-top:0">أضف للسلة</button><button class="primary" onclick="buyNow()" style="flex:1 1 140px">اشترِ الآن</button></div>'
       +'<div class="note" id="addNote"></div>')

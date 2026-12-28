@@ -23,8 +23,23 @@ a.logo{text-decoration:none;display:inline-block}
 .luck-banner{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,#54218a,#8a3fb0);color:#fff;text-decoration:none;border:1px solid #7b4bb0}
 .luck-banner .luck-title{font-size:20px;font-weight:900;color:var(--gold)}
 .luck-banner .luck-sub{font-size:14px;color:#e6d9f5}
-.luck-box{margin-top:14px;padding:18px;border-radius:14px;background:linear-gradient(135deg,#3a2560,#54218a);border:1px solid #7b4bb0}
-.luck-msg{font-size:19px;line-height:1.8;color:#fff;margin:0}
+.luck-card{position:relative;margin:16px 0 4px;padding:26px 22px 24px;border-radius:22px;
+ background:linear-gradient(135deg,#ff9152 0%,#f7c948 42%,#c94bd6 100%);
+ box-shadow:0 16px 36px rgba(201,75,214,.28),0 10px 24px rgba(247,201,72,.22),inset 0 2px 0 rgba(255,255,255,.45);
+ border:1px solid rgba(255,255,255,.5);overflow:hidden;animation:luckIn .55s cubic-bezier(.2,.8,.2,1) both}
+.luck-card .luck-heart{display:block;margin:0 auto 12px;width:36px;height:36px;position:relative;z-index:2;
+ filter:drop-shadow(0 3px 5px rgba(60,10,60,.28));animation:luckBeat 2.8s ease-in-out infinite}
+.luck-card .luck-msg{position:relative;z-index:2;margin:0;font-size:23px;line-height:1.6;font-weight:800;color:#2b0f36;text-align:center;letter-spacing:.2px}
+.luck-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.85;animation:luckTwinkle 2.6s ease-in-out infinite;z-index:1}
+.luck-spark.s2{width:10px;height:10px;animation-delay:.4s}
+.luck-spark.s3{width:5px;height:5px;animation-delay:.9s}
+.luck-spark.s4{width:6px;height:6px;animation-delay:1.3s}
+.luck-spark.s5{width:9px;height:9px;animation-delay:1.7s}
+@keyframes luckIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes luckTwinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes luckBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media(max-width:600px){.luck-card{padding:22px 16px 20px;border-radius:18px}.luck-card .luck-msg{font-size:20px;line-height:1.65}}
+@media(prefers-reduced-motion:reduce){.luck-card,.luck-spark,.luck-card .luck-heart{animation:none}}
 #loginButton{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo{font-size:27px;font-weight:900;color:var(--gold);letter-spacing:3px}
 button{cursor:pointer;border:0;border-radius:10px;font-weight:bold;padding:12px}
@@ -402,6 +417,8 @@ let piUser = null;
 let piAccessToken = null;
 let piSdkReady = false;
 let currentCategory = "All";
+const LUCK_HEART='<svg class="luck-heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 21s-7.2-4.6-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19.2 16.4 12 21 12 21z"/><path fill="rgba(255,255,255,.55)" d="M12 18.6s-5-3.3-6.6-6.5A3.6 3.6 0 0 1 12 9.4z"/></svg>';
+const LUCK_SPARKS='<span class="luck-spark" style="top:14px;left:22px"></span><span class="luck-spark s2" style="top:26px;right:26px"></span><span class="luck-spark s3" style="bottom:20px;left:34px"></span><span class="luck-spark s4" style="bottom:34px;right:18px"></span><span class="luck-spark s5" style="top:50%;left:10px"></span>';
 let cart = [];
 let paymentInProgress = false;
 let approvalFailed = false;
@@ -820,7 +837,7 @@ async function payWithPi(){
       const box=document.getElementById("orderBox");
       const line=LOKA_LANG==="en"?(result.luck.en||result.luck.ar):(result.luck.ar||result.luck.en);
       const title=LOKA_LANG==="en"?"Today's luck":"حظك اليوم";
-      if(box){ box.hidden=false; box.innerHTML='<h3>'+title+'</h3><p class="luck-msg">'+line+'</p>'; }
+      if(box){ box.hidden=false; box.innerHTML='<div class="luck-card">'+LUCK_SPARKS+LUCK_HEART+'<p class="luck-msg">'+line+'</p></div><h3 style="margin-top:14px">'+title+'</h3>'; }
      }
      cart=[];
      saveCart();
