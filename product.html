@@ -147,7 +147,22 @@ function productId(){
  return Number.isFinite(id)&&id>0?id:null;
 }
 
+function lokaEnsureSandbox(){
+ /* The Pi SDK decides sandbox mode from ?sandbox=true or the Pi Browser ancestor origin,
+    not from init({sandbox}). A testnet app opened by URL needs the query flag once. */
+ try{
+  if(!PI_SANDBOX) return false;
+  if(new URLSearchParams(location.search).get("sandbox")==="true") return false;
+  if(sessionStorage.getItem("loka_sandbox_redirect")==="1") return false;
+  sessionStorage.setItem("loka_sandbox_redirect","1");
+  const url=new URL(location.href);
+  url.searchParams.set("sandbox","true");
+  location.replace(url.toString());
+  return true;
+ }catch(e){ console.error("sandbox flag:",e); return false; }
+}
 async function initPi(){
+  if(lokaEnsureSandbox()) return;
  if(!window.Pi)return;
  try{ await window.Pi.init({version:"2.0",sandbox:PI_SANDBOX}); piSdkReady=true; }catch(error){ console.error("Pi init:",error); }
 }

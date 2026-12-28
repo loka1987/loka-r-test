@@ -69,7 +69,20 @@ function tokenFromUrl(){
  try{ return localStorage.getItem("loka_stats_key")||""; }catch(e){ return ""; }
 }
 
+function lokaEnsureSandbox(){
+ try{
+  if(!PI_SANDBOX) return false;
+  if(new URLSearchParams(location.search).get("sandbox")==="true") return false;
+  if(sessionStorage.getItem("loka_sandbox_redirect")==="1") return false;
+  sessionStorage.setItem("loka_sandbox_redirect","1");
+  const url=new URL(location.href);
+  url.searchParams.set("sandbox","true");
+  location.replace(url.toString());
+  return true;
+ }catch(e){ console.error("sandbox flag:",e); return false; }
+}
 async function piLogin(){
+ if(lokaEnsureSandbox()) return null;
  if(!window.Pi)return null;
  try{
   await window.Pi.init({version:"2.0",sandbox:PI_SANDBOX});
