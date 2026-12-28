@@ -239,7 +239,7 @@ const LOKA_RULES = [
  [/^(\d+) زائر$/, "$1 visitors"]
 ];
 
-let luckMessage = null;
+let luckTexts = null;
 let LOKA_LANG = (function(){ try { return localStorage.getItem("loka_lang") === "en" ? "en" : "ar"; } catch(e){ return "ar"; } })();
 let LOKA_BUSY = false;
 const LOKA_ORIG = new WeakMap();
@@ -284,6 +284,8 @@ function lokaToggle(){
  LOKA_LANG = LOKA_LANG === "ar" ? "en" : "ar";
  try { localStorage.setItem("loka_lang", LOKA_LANG); } catch(e){}
  lokaApply();
+ const luckBox=document.querySelector(".luck-msg");
+ if(luckBox&&luckTexts) luckBox.textContent=luckLine();
 }
 
 document.addEventListener("DOMContentLoaded", function(){
@@ -381,7 +383,7 @@ async function load(){
   product=data.product;
   myReview=data.mine||null;
   canReview=!!data.canReview;
-  luckMessage=data.luckMessage||null;
+  luckTexts=data.luck||null;
   myRating=myReview?(Number(myReview.stars)||0):0;
   render(data);
  }catch(error){
@@ -420,15 +422,20 @@ function render(data){
   +(String(product.description||"").trim()?'<p class="desc">'+escapeHTML(product.description)+'</p>':'')
   +(String(product.details||"").trim()?'<div class="details">'+escapeHTML(product.details)+'</div>':'')
   +(String(product.category||"").trim().toLowerCase()==="luck"
-    ? (luckMessage
-      ? '<div class="luck-box"><div class="luck-msg">'+escapeHTML(luckMessage)+'</div></div><div class="note">حظك بيجي مرة واحدة — دي رسالتك.</div>'
-      : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" onclick="buyNow()" style="flex:1 1 140px">اعرف حظك — <span dir="ltr">'+Number(product.price)+' Pi</span></button></div><div class="note" id="addNote"></div>')
+    ? (luckTexts
+      ? '<div class="luck-box"><div class="luck-msg">'+escapeHTML(luckLine())+'</div></div><div class="note">'+(LOKA_LANG==="en"?"Your luck comes once — this is your message.":"حظك بيجي مرة واحدة — دي رسالتك.")+'</div>'
+      : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" onclick="buyNow()" style="flex:1 1 140px">'+(LOKA_LANG==="en"?"See your luck — ":"اعرف حظك — ")+'<span dir="ltr">'+Number(product.price)+' Pi</span></button></div><div class="note" id="addNote"></div>')
     : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="add" onclick="addToCart()" style="flex:1 1 140px;margin-top:0">أضف للسلة</button><button class="primary" onclick="buyNow()" style="flex:1 1 140px">اشترِ الآن</button></div>'
       +'<div class="note" id="addNote"></div>')
   +'</div></div>'
   +'<section class="reviews"><h2 class="section-title">تقييمات المشترين ('+rating.count+')</h2>'+reviewHtml+formHtml+'</section>';
 
  if(piUser)pickStar(myRating);
+}
+
+function luckLine(){
+ if(!luckTexts) return "";
+ return LOKA_LANG==="en" ? (luckTexts.en||luckTexts.ar||"") : (luckTexts.ar||luckTexts.en||"");
 }
 
 function pickStar(value){

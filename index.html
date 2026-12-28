@@ -816,9 +816,11 @@ async function payWithPi(){
       throw new Error("السيرفر لم يؤكد اكتمال الدفع.");
      }
      showOrder(paymentId,txid,total,order.products);
-     if(result.luck&&result.luck.message){
+     if(result.luck&&(result.luck.ar||result.luck.en)){
       const box=document.getElementById("orderBox");
-      if(box){ box.hidden=false; box.innerHTML='<h3>حظك اليوم</h3><p class="luck-msg">'+result.luck.message+'</p>'; }
+      const line=LOKA_LANG==="en"?(result.luck.en||result.luck.ar):(result.luck.ar||result.luck.en);
+      const title=LOKA_LANG==="en"?"Today's luck":"حظك اليوم";
+      if(box){ box.hidden=false; box.innerHTML='<h3>'+title+'</h3><p class="luck-msg">'+line+'</p>'; }
      }
      cart=[];
      saveCart();
@@ -865,7 +867,9 @@ function renderLuckBanner(){
  if(!area)return;
  const luck=products.find(function(p){return String(p.category||"").trim().toLowerCase()==="luck";});
  if(!luck){area.innerHTML="";return;}
- area.innerHTML='<section><a class="luck-banner" href="/product?id='+luck.id+'"><span class="luck-title">حظك اليوم</span><span class="luck-sub">رسالة حلوة مستنياك — '+Number(luck.price)+' Pi</span></a></section>';
+ const t=LOKA_LANG==="en"?"Today's luck":"حظك اليوم";
+ const s=(LOKA_LANG==="en"?"A sweet message waiting for you — ":"رسالة حلوة مستنياك — ")+Number(luck.price)+" Pi";
+ area.innerHTML='<section><a class="luck-banner" href="/product?id='+luck.id+'"><span class="luck-title">'+t+'</span><span class="luck-sub">'+s+'</span></a></section>';
 }
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){initPi().then(()=>{trackVisit();loadReviews();loginPi();});});}else{initPi().then(()=>{trackVisit();loadReviews();loginPi();});}
 </script>

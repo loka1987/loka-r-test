@@ -14,7 +14,7 @@
 // The amount is checked against the app's own product catalog before anything is granted.
 
 import { verifyUser } from './approve.js';
-import { LUCK_MESSAGES, luckIndexFor, isLuckCategory } from '../../lib/luck.js';
+import { luckIndexFor, isLuckCategory, luckPair, loadLuckMessages } from '../../lib/luck.js';
 
 const P = process.env.SUPABASE_TABLE_PREFIX || '';
 
@@ -129,10 +129,12 @@ async function luckDelivery(env, payment, items) {
   const base = `${env.url}/rest/v1/${tableName('orders')}`;
   const ownRes = await fetch(`${base}?select=memo&payment_id=eq.${encodeURIComponent(payment.identifier)}&product_id=eq.${luckId}&limit=1`, { headers });
   const ownRows = ownRes.ok ? await ownRes.json().catch(() => []) : [];
+  const messages = await loadLuckMessages(env, process.env.SUPABASE_TABLE_PREFIX || '');
   const own = /^luck:(\d+)$/.exec(String((ownRows[0] && ownRows[0].memo) || ''));
   if (own) {
     const i = Number(own[1]);
-    return { index: i, message: LUCK_MESSAGES[i] || null, repeat: true };
+    const pair = luckPair(i, messages) || { ar: '', en: '' };
+    return { index: i, ar: pair.ar, en: pair.en, repeat: true };
   }
   const lastRes = await fetch(`${base}?select=memo&product_id=eq.${luckId}&status=eq.paid&order=created_at.desc&limit=1`, { headers });
   const lastRows = lastRes.ok ? await lastRes.json().catch(() => []) : [];
@@ -143,7 +145,8 @@ async function luckDelivery(env, payment, items) {
     headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify({ memo: `luck:${idx}` }),
   }).catch(() => null);
-  return { index: idx, message: LUCK_MESSAGES[idx] || null, repeat: false };
+  const pair = luckPair(idx, messages) || { ar: '', en: '' };
+  return { index: idx, ar: pair.ar, en: pair.en, repeat: false };
 }
 
 export async function grantForPayment(payment, user) {
