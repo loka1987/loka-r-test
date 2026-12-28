@@ -417,8 +417,8 @@ function render(data){
   +'<div class="pi-note">السعر بالـPi وبيتحدّث مع سعر السوق.</div>'
   +'<div class="rate-line"><span class="stars">'+starsText(rating.average)+'</span><span>'+(rating.count?(rating.average.toFixed(1)+' / 5 · '+rating.count+' تقييم'):'مفيش تقييمات')+'</span></div>'
   +'<div class="meta"><span class="chip">'+escapeHTML(product.category)+'</span><span class="chip">البايع: '+escapeHTML(product.seller_name||"LOKA")+'</span></div>'
-  +'<p class="desc">'+escapeHTML(product.description||"")+'</p>'
-  +(product.details?'<div class="details">'+escapeHTML(product.details)+'</div>':'')
+  +(String(product.description||"").trim()?'<p class="desc">'+escapeHTML(product.description)+'</p>':'')
+  +(String(product.details||"").trim()?'<div class="details">'+escapeHTML(product.details)+'</div>':'')
   +(String(product.category||"").trim().toLowerCase()==="luck"
     ? (luckMessage
       ? '<div class="luck-box"><div class="luck-msg">'+escapeHTML(luckMessage)+'</div></div><div class="note">حظك بيجي مرة واحدة — دي رسالتك.</div>'
