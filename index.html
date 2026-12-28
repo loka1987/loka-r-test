@@ -660,7 +660,7 @@ async function loginPi(){
   return;
  }
  const button=document.getElementById("loginButton");
- button.disabled=true;button.textContent="جارٍ تسجيل الدخول...";const authTimer=setTimeout(()=>{if(piUser)return;const b=document.getElementById("loginButton");b.disabled=false;b.dataset.state="";b.removeAttribute("dir");b.removeAttribute("title");b.textContent=(LOKA_LANG==="en"?"Sign in with Pi":"تسجيل الدخول بـ Pi");document.getElementById("status").innerHTML=`<div>افتح اللينك من جوه Pi Browser</div><div><a href="https://loka.pinet.com" style="color:#f5bd45">loka.pinet.com</a></div>`;},8000);
+ button.disabled=true;button.textContent=LOKA_LANG==="en"?"Signing in...":"جارٍ تسجيل الدخول...";const authTimer=setTimeout(()=>{if(piUser)return;const b=document.getElementById("loginButton");b.disabled=false;b.dataset.state="";b.removeAttribute("dir");b.removeAttribute("title");b.textContent=(LOKA_LANG==="en"?"Sign in with Pi":"تسجيل الدخول بـ Pi");document.getElementById("status").innerHTML=`<div>${LOKA_LANG==="en"?"Open this link inside Pi Browser":"افتح اللينك من جوه Pi Browser"}</div><div><a href="https://loka.pinet.com" style="color:#f5bd45">loka.pinet.com</a></div>`;},8000);
  try{
   const auth=await window.Pi.authenticate(
    ["username","payments"],

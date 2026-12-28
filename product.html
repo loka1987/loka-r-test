@@ -321,7 +321,7 @@ async function initPi(){
 async function loginPi(){
  if(piUser||!piSdkReady)return;
  const button=document.getElementById("loginButton");
- button.disabled=true;button.textContent="جارٍ تسجيل الدخول...";
+ button.disabled=true;button.textContent=LOKA_LANG==="en"?"Signing in...":"جارٍ تسجيل الدخول...";
  const timer=setTimeout(function(){ if(piUser)return; button.disabled=false; button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=(LOKA_LANG==="en"?"Sign in with Pi":"تسجيل الدخول بـ Pi"); },8000);
  try{
   const auth=await window.Pi.authenticate(["username","payments"],function(){});
