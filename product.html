@@ -420,7 +420,7 @@ function render(data){
  const rating=data.rating||{average:0,count:0};
  const reviews=data.reviews||[];
  const reviewHtml=reviews.length?reviews.map(function(r){
-  return '<div class="review"><div class="who"><span>'+escapeHTML(r.user_name||"مستخدم")+'</span><span class="stars">'+starsText(r.stars)+'</span></div>'+(r.comment?'<p>'+escapeHTML(r.comment)+'</p>':'')+'</div>';
+  return '<div class="review"><div class="who"><span>'+escapeHTML(r.user_name||(LOKA_LANG==="en"?"User":"مستخدم"))+'</span><span class="stars">'+starsText(r.stars)+'</span></div>'+(r.comment?'<p>'+escapeHTML(r.comment)+'</p>':'')+'</div>';
  }).join(""):'<p class="meta">مفيش تقييمات لسه. أول تقييم يبقى من مشتري.</p>';
 
  const formHtml=piUser
@@ -440,8 +440,8 @@ function render(data){
   +'<h1>'+escapeHTML(product.name)+'</h1>'
   +'<div class="price" dir="ltr">'+Number(product.price)+' Pi</div>'
   +'<div class="pi-note">'+(LOKA_LANG==="en"?"The price in Pi follows the market rate.":"السعر بالـPi وبيتحدّث مع سعر السوق.")+'</div>'
-  +'<div class="rate-line"><span class="stars">'+starsText(rating.average)+'</span><span>'+(rating.count?(rating.average.toFixed(1)+' / 5 · '+rating.count+' تقييم'):'مفيش تقييمات')+'</span></div>'
-  +'<div class="meta"><span class="chip">'+escapeHTML(catLabel(product.category))+'</span><span class="chip">البايع: '+escapeHTML(product.seller_name||"LOKA")+'</span></div>'
+  +'<div class="rate-line"><span class="stars">'+starsText(rating.average)+'</span><span>'+(rating.count?(rating.average.toFixed(1)+' / 5 · '+rating.count+(LOKA_LANG==="en"?" reviews":" تقييم")):(LOKA_LANG==="en"?"No ratings yet":"مفيش تقييمات"))+'</span></div>'
+  +'<div class="meta"><span class="chip">'+escapeHTML(catLabel(product.category))+'</span><span class="chip">'+(LOKA_LANG==="en"?"Seller: ":"البايع: ")+escapeHTML(product.seller_name||"LOKA")+'</span></div>'
   +(String(product.description||"").trim()?'<p class="desc">'+escapeHTML(product.description)+'</p>':'')
   +(String(product.details||"").trim()?'<div class="details">'+escapeHTML(product.details)+'</div>':'')
   +(String(product.category||"").trim().toLowerCase()==="luck"
@@ -451,7 +451,7 @@ function render(data){
     : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="add" onclick="addToCart()" style="flex:1 1 140px;margin-top:0">أضف للسلة</button><button class="primary" onclick="buyNow()" style="flex:1 1 140px">اشترِ الآن</button></div>'
       +'<div class="note" id="addNote"></div>')
   +'</div></div>'
-  +'<section class="reviews"><h2 class="section-title">تقييمات المشترين ('+rating.count+')</h2>'+reviewHtml+formHtml+'</section>';
+  +'<section class="reviews"><h2 class="section-title">'+(LOKA_LANG==="en"?"Buyer reviews (":"تقييمات المشترين (")+rating.count+')</h2>'+reviewHtml+formHtml+'</section>';
 
  if(piUser)pickStar(myRating);
 }
