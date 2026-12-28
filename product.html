@@ -411,7 +411,7 @@ function render(data){
   +'<img class="hero-img" src="'+escapeHTML(product.image_url||"")+'" alt="'+escapeHTML(product.name)+'">'
   +'<div class="info">'
   +'<h1>'+escapeHTML(product.name)+'</h1>'
-  +'<div class="price">'+Number(product.price)+' Pi</div>'
+  +'<div class="price" dir="ltr">'+Number(product.price)+' Pi</div>'
   +'<div class="pi-note">السعر بالـPi وبيتحدّث مع سعر السوق.</div>'
   +'<div class="rate-line"><span class="stars">'+starsText(rating.average)+'</span><span>'+(rating.count?(rating.average.toFixed(1)+' / 5 · '+rating.count+' تقييم'):'مفيش تقييمات')+'</span></div>'
   +'<div class="meta"><span class="chip">'+escapeHTML(product.category)+'</span><span class="chip">البايع: '+escapeHTML(product.seller_name||"LOKA")+'</span></div>'
@@ -420,7 +420,7 @@ function render(data){
   +(String(product.category||"").trim().toLowerCase()==="luck"
     ? (luckMessage
       ? '<div class="luck-box"><div class="luck-msg">'+escapeHTML(luckMessage)+'</div></div><div class="note">حظك بيجي مرة واحدة — دي رسالتك.</div>'
-      : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" onclick="buyNow()" style="flex:1 1 140px">اعرف حظك — '+Number(product.price)+' Pi</button></div><div class="note" id="addNote"></div>')
+      : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" onclick="buyNow()" style="flex:1 1 140px">اعرف حظك — <span dir="ltr">'+Number(product.price)+' Pi</span></button></div><div class="note" id="addNote"></div>')
     : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="add" onclick="addToCart()" style="flex:1 1 140px;margin-top:0">أضف للسلة</button><button class="primary" onclick="buyNow()" style="flex:1 1 140px">اشترِ الآن</button></div>'
       +'<div class="note" id="addNote"></div>')
   +'</div></div>'
