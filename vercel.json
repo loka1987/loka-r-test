@@ -20,5 +20,6 @@
       "source": "/orders",
       "destination": "/orders.html"
     }
-  ]
+  ],
+  "outputDirectory": "."
 }
