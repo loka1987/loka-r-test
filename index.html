@@ -715,7 +715,7 @@ function pDesc(p){ return Loka.lang==="en" ? (p.desc_en||p.desc||"") : (p.desc_a
 function renderCategories(){
  const box=document.getElementById("categories");
  if(!box) return;
- const list=[{slug:"all"}].concat(tags.length?tags:[{slug:"digital"},{slug:"services"},{slug:"design"},{slug:"other"}]);
+ const list=[{slug:"all"}].concat((tags.length?tags:[{slug:"digital"},{slug:"services"},{slug:"design"},{slug:"other"}]).filter(function(tg){return String(tg.slug||"")!=="all";}));
  box.innerHTML=list.map(function(tg,index){
   const slug=String(tg.slug||"all");
   const label=Loka.lang==="en"?(tg.name_en||t("tag."+slug)):(tg.name_ar||t("tag."+slug));
