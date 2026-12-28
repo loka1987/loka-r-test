@@ -55,6 +55,8 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 .luck-banner .luck-sub{font-size:14px;color:#e6d9f5}
 .luck-box{margin-top:14px;padding:18px;border-radius:14px;background:linear-gradient(135deg,#3a2560,#54218a);border:1px solid #7b4bb0}
 .luck-msg{font-size:19px;line-height:1.8;color:#fff;margin:0}
+.hero-wrap{border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#5a2490,#f5bd45);aspect-ratio:3/2;display:flex;align-items:center;justify-content:center}
+.hero-wrap .hero-img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
 </style>
 <style>.testnet-badge{position:fixed;bottom:10px;left:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
 </head>
@@ -408,7 +410,7 @@ function render(data){
 
  document.getElementById("body").innerHTML=
   '<div class="top">'
-  +'<img class="hero-img" src="'+escapeHTML(product.image_url||"")+'" alt="'+escapeHTML(product.name)+'">'
+  +'<div class="hero-wrap">'+(product.image_url?'<img class="hero-img" src="'+escapeHTML(product.image_url)+'" alt="'+escapeHTML(product.name)+'" onerror="this.style.display=\'none\'">':'')+'</div>'
   +'<div class="info">'
   +'<h1>'+escapeHTML(product.name)+'</h1>'
   +'<div class="price" dir="ltr">'+Number(product.price)+' Pi</div>'

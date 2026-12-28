@@ -573,7 +573,7 @@ function renderProducts(){
  document.getElementById("products").innerHTML=shown.map(p=>`
   <article class="product">
    <a class="product-link" href="/product?id=${p.id}" aria-label="${escapeHTML(p.name)}">
-    <div class="product-art">${p.image_url?`<img class="product-img" src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy">`:"🛍️"}</div>
+    <div class="product-art">${p.image_url?`<img class="product-img" src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy" onerror="this.style.display='none'">`:"🛍️"}</div>
    </a>
    <div class="product-info">
     <h3><a class="product-name" href="/product?id=${p.id}">${escapeHTML(p.name)}</a></h3>
