@@ -97,7 +97,13 @@ export default async function handler(req, res) {
       }
     }
 
-    res.setHeader('Cache-Control', 'public, max-age=20, s-maxage=30');
+    // Never let a personalized answer (own review, purchase state, luck message)
+    // sit in a shared cache: that would serve one buyer's data to someone else,
+    // and it made a just-submitted review look like it was never saved.
+    res.setHeader(
+      'Cache-Control',
+      token ? 'private, no-store, max-age=0' : 'public, max-age=10, s-maxage=10'
+    );
     return res.status(200).json({
       product,
       rating: { average, count },

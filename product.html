@@ -374,7 +374,7 @@ async function load(){
  try{
   const headers={};
   if(piAccessToken)headers.Authorization="Bearer "+piAccessToken;
-  const response=await fetch(API_GET+"?id="+id,{headers});
+  const response=await fetch(API_GET+"?id="+id+"&_="+Date.now(),{headers,cache:"no-store"});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.product){
    document.getElementById("body").innerHTML='<p class="meta">المنتج غير موجود. <a href="/">ارجع للسوق</a></p>';
@@ -407,8 +407,8 @@ function render(data){
       +'</div><textarea id="reviewComment" maxlength="500" placeholder="تجربتك مع المنتج (اختياري)"></textarea>'
       +'<div style="display:flex;gap:10px;margin-top:12px"><button class="primary" id="reviewSubmit" onclick="submitReview()" style="flex:1">أرسل التقييم</button></div>'
       +'<div id="reviewStatus" class="note"></div></div>'
-    :'<div class="form"><p class="meta" style="margin:0">التقييم للمشترين بس. بعد ما تشتري المنتج هتقدر تقيّمه.</p></div>')
-  :'<div class="form"><p class="meta" style="margin:0">سجّل الدخول بـ Pi عشان تقيّم المنتج.</p></div>';
+    :'<div class="form"><p class="meta" style="margin:0 0 10px">'+(LOKA_LANG==="en"?"Reviews are for buyers only. Buy the product first, then you can rate it.":"التقييم للمشترين بس. اشتري المنتج الأول وبعد كده تقدر تقيّمه.")+'</p><button class="primary" onclick="scrollToBuy()">'+(LOKA_LANG==="en"?"Buy the product":"اشتري المنتج")+'</button></div>')
+  :'<div class="form"><p class="meta" style="margin:0 0 10px">سجّل الدخول بـ Pi عشان تقيّم المنتج.</p><button class="primary" onclick="loginPi()">'+(LOKA_LANG==="en"?"Sign in with Pi":"تسجيل الدخول بـ Pi")+'</button></div>';
 
  document.getElementById("body").innerHTML=
   '<div class="top">'
@@ -431,6 +431,11 @@ function render(data){
   +'<section class="reviews"><h2 class="section-title">تقييمات المشترين ('+rating.count+')</h2>'+reviewHtml+formHtml+'</section>';
 
  if(piUser)pickStar(myRating);
+}
+
+function scrollToBuy(){
+ const btn=document.querySelector(".add,.primary[onclick='buyNow()']");
+ if(btn){ btn.scrollIntoView({behavior:"smooth",block:"center"}); btn.focus(); }
 }
 
 function luckLine(){
