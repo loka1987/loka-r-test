@@ -1,0 +1,20 @@
+{
+  "rewrites": [
+    {
+      "source": "/sell",
+      "destination": "/sell.html"
+    },
+    {
+      "source": "/product",
+      "destination": "/product.html"
+    },
+    {
+      "source": "/.well-known/validation-key.txt",
+      "destination": "/validation-key.txt"
+    },
+    {
+      "source": "/stats",
+      "destination": "/stats.html"
+    }
+  ]
+}

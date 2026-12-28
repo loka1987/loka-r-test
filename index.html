@@ -1,12 +1,17 @@
 
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LOKA - Pi Testnet Marketplace</title>
-<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<title>LOKA Testnet — سوق إلكتروني</title>
+<meta name="description" content="LOKA — سوق إلكتروني: تصفح المنتجات والخدمات وادفع بعملة Pi.">
+<meta property="og:title" content="LOKA — سوق إلكتروني">
+<meta property="og:description" content="تصفح المنتجات والخدمات وادفع بعملة Pi.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://loka-r-mainnet.vercel.app/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2354218a'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23f5bd45'>L</text></svg>">
+<script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
 <style>
 :root{--gold:#f5bd45;--purple:#54218a;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
 *{box-sizing:border-box}
@@ -40,20 +45,66 @@ section{padding:30px 6%}
 #status{color:var(--muted);font-size:14px;margin-top:14px;line-height:1.8;overflow-wrap:anywhere}
 footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #382b4d;font-size:13px}
 @media(max-width:600px){header{padding:14px 4%}.hero h1{font-size:30px}section{padding:25px 4%}}
+#loginButton{min-width:132px;white-space:nowrap}
+.order{margin-top:16px;padding:16px;border:1px solid #49385c;border-radius:12px;background:#241b36}
+.order h3{margin:0 0 10px;color:var(--gold);font-size:17px}
+.order-line{font-size:14px;color:#d1c6df;line-height:1.9;overflow-wrap:anywhere}
+.order .primary{width:100%;margin-top:12px}
+.product-img{width:100%;height:100%;object-fit:cover;display:block}
+.product-art{overflow:hidden}
+.empty{color:var(--muted);font-size:14px}
+.sell-link{color:var(--gold);font-size:14px;text-decoration:none;white-space:nowrap;margin-inline-end:10px}
+.product-link{display:block;text-decoration:none}
+.product-name{color:#fff;text-decoration:none}
+.rating-mini{color:var(--muted);font-size:13px;margin:4px 0}
+.rating-mini .stars{color:var(--gold);letter-spacing:1px}
+.pi-note{color:var(--muted);font-size:12px;margin:0 0 10px}
+.rating-bar{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 6%;background:#19122a;border-bottom:1px solid #38294d;font-size:14px;color:#d1c6df}
+.rating-bar .avg{color:var(--gold);font-weight:bold;font-size:18px}
+.rating-bar .stars{color:var(--gold);letter-spacing:2px}
+.rating-bar button{background:var(--gold);color:#21143d;padding:8px 14px;font-size:13px}
+#reviewModal{position:fixed;inset:0;background:rgba(8,6,14,.78);display:none;align-items:center;justify-content:center;padding:18px;z-index:60}
+#reviewModal.open{display:flex}
+.review-card{background:#211a32;border:1px solid #49385c;border-radius:16px;padding:22px;max-width:420px;width:100%}
+.review-card h3{margin:0 0 8px;color:var(--gold)}
+.review-card p{margin:0 0 8px;color:#b8aecb;font-size:13px;line-height:1.7}
+.star-pick{display:flex;gap:6px;direction:ltr;justify-content:center;margin:10px 0 14px}
+.star-pick button{background:none;color:#5b4a75;font-size:34px;padding:0 2px;line-height:1}
+.star-pick button.on{color:var(--gold)}
+.review-card textarea{width:100%;min-height:88px;border-radius:10px;border:1px solid #49385c;background:#19122a;color:white;padding:10px;font-family:inherit;font-size:14px}
+.review-row{display:flex;gap:10px;margin-top:12px}
+.review-row button{flex:1}
+.ghost{background:#49304d;color:white}
+#reviewStatus{color:#b8aecb;font-size:13px;margin-top:10px;min-height:18px}
 </style>
+<style>.testnet-badge{position:fixed;bottom:10px;left:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
 </head>
 <body>
+<div class="testnet-badge">بيئة تجريبية — Testnet</div>
 
 <header>
  <div class="logo">LOKA</div>
- <button class="login" id="loginButton" onclick="loginPi()">تسجيل الدخول بـ Pi</button>
+ <div style="display:flex;gap:10px;align-items:center">
+  <a class="sell-link" href="/sell">بيع أي حاجة</a>
+  <button class="login" id="loginButton" onclick="loginPi()">تسجيل الدخول بـ Pi</button>
+ </div>
 </header>
+
+<div class="rating-bar">
+ <span class="avg" id="ratingAvg">—</span>
+ <span class="stars" id="ratingStars"></span>
+ <span id="ratingCount">مفيش تقييمات لسه</span>
+ <button id="reviewButton" onclick="openReview()" hidden>قيّم التطبيق</button>
+</div>
 
 <div class="hero">
  <h1>مرحباً بك في <span>LOKA</span></h1>
  <p>سوقك الإلكتروني لاكتشاف المنتجات والخدمات والفرص.</p>
- <button class="primary" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">اكتشف السوق</button>
- <p>🟣 Pi Testnet — بيئة تجريبية فقط</p>
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+  <button class="primary" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})">اكتشف السوق</button>
+  <button class="primary" id="sellButton" onclick="sellNow()">بيع أي حاجة</button>
+ </div>
+
 </div>
 
 <section id="shop">
@@ -75,24 +126,53 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
  <div class="cart">
   <div id="cartItems">السلة فارغة</div>
   <h3>الإجمالي: <span class="price" id="total">0 Pi</span></h3>
-  <button class="pay" id="payButton" onclick="payWithPi()">الدفع التجريبي باستخدام Pi</button>
+  <p class="pi-note">الأسعار بالـPi وبتتحدّث مع سعر السوق.</p>
+ <button class="pay" id="payButton" onclick="payWithPi()">الدفع باستخدام Pi</button>
   <div id="status" role="status" aria-live="polite">افتح التطبيق من Pi Browser لتسجيل الدخول.</div>
+  <div id="orderBox" class="order" hidden>
+   <h3>تم الدفع بنجاح</h3>
+   <div id="orderDetails"></div>
+   <button class="primary" onclick="closeOrder()">تم</button>
+  </div>
  </div>
 </section>
 
+<div id="reviewModal" onclick="if(event.target===this)closeReview()">
+ <div class="review-card">
+  <h3>قيّم التطبيق</h3>
+  <p>تقييمك بيظهر على طول. التعليقات المسيئة بتتشال بعد المراجعة.</p>
+  <div class="star-pick" id="starPick">
+   <button type="button" data-star="1" onclick="pickStar(1)">★</button>
+   <button type="button" data-star="2" onclick="pickStar(2)">★</button>
+   <button type="button" data-star="3" onclick="pickStar(3)">★</button>
+   <button type="button" data-star="4" onclick="pickStar(4)">★</button>
+   <button type="button" data-star="5" onclick="pickStar(5)">★</button>
+  </div>
+  <textarea id="reviewComment" maxlength="500" placeholder="تعليقك (اختياري)"></textarea>
+  <div class="review-row">
+   <button class="primary" id="reviewSubmit" onclick="submitReview()">أرسل التقييم</button>
+   <button class="ghost" onclick="closeReview()">إلغاء</button>
+  </div>
+  <div id="reviewStatus"></div>
+ </div>
+</div>
+
 <footer>
  <div class="logo">LOKA</div>
- <p>LOKA Pi Testnet Marketplace</p>
+ <p>LOKA — سوق إلكتروني</p>
  <p>© 2026 LOKA</p>
 </footer>
 
 <script>
 "use strict";
 
-/* Testnet configuration */
+/* Mainnet configuration */
 const PI_SANDBOX = true;
 const API_APPROVE = "/api/pi/approve";
 const API_COMPLETE = "/api/pi/complete";
+const API_INCOMPLETE = "/api/pi/incomplete";
+const API_REVIEWS_LIST = "/api/reviews/list";
+const API_REVIEWS_CREATE = "/api/reviews/create";
 
 let piUser = null;
 let piAccessToken = null;
@@ -101,29 +181,155 @@ let currentCategory = "All";
 let cart = [];
 let paymentInProgress = false;
 let approvalFailed = false;
+let pendingIncomplete = null;
 
-const products = [
- {id:1,name:"Digital Package",category:"Digital",price:5,icon:"💎",desc:"منتجات رقمية مفيدة"},
- {id:2,name:"Creative Design",category:"Design",price:3,icon:"🎨",desc:"خدمات التصميم الإبداعي"},
- {id:3,name:"Online Services",category:"Services",price:8,icon:"⚡",desc:"خدمات عبر الإنترنت"},
- {id:4,name:"Premium Collection",category:"Other",price:10,icon:"⭐",desc:"مجموعة مميزة"},
- {id:5,name:"Website Template",category:"Digital",price:6,icon:"💻",desc:"قالب موقع إلكتروني"},
- {id:6,name:"Business Support",category:"Services",price:4,icon:"🤝",desc:"دعم الأعمال"}
-];
+let products = [];
+let productsLoaded = false;
+let myRating = 0;
+let myReview = null;
+
+async function loadProducts(){
+ try{
+  const response=await fetch("/api/products/list");
+  const data=await response.json().catch(()=>({}));
+  const rows=Array.isArray(data.products)?data.products:[];
+  products=rows.map(p=>({
+   id:Number(p.id),
+   name:p.name,
+   desc:p.description||"",
+   price:Number(p.price),
+   category:p.category,
+   image_url:p.image_url||null,
+   rating_avg:Number(p.rating_avg)||0,
+   rating_count:Number(p.rating_count)||0
+  }));
+ }catch(error){
+  console.error("Products load:",error);
+  products=[];
+ }
+ productsLoaded=true;
+}
+
+function trackVisit(){
+ try{
+  let vid=localStorage.getItem("loka_vid");
+  if(!vid){ vid=Date.now().toString(36)+Math.random().toString(36).slice(2,10); localStorage.setItem("loka_vid",vid); }
+  const payload=JSON.stringify({path:location.pathname,visitorId:vid});
+  if(navigator.sendBeacon){
+   navigator.sendBeacon("/api/stats?op=hit",new Blob([payload],{type:"application/json"}));
+  }else{
+   fetch("/api/stats?op=hit",{method:"POST",headers:{"Content-Type":"application/json"},body:payload,keepalive:true}).catch(function(){});
+  }
+ }catch(e){}
+}
+
+function trackLogin(){
+ try{
+  if(!piAccessToken)return;
+  fetch("/api/stats?op=login",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+piAccessToken},body:"{}"}).catch(function(){});
+ }catch(e){}
+}
 
 function setStatus(message){
  document.getElementById("status").textContent=message;
 }
 
-function initPi(){
+function starsText(value){
+ const full=Math.max(0,Math.min(5,Math.round(Number(value)||0)));
+ return "★★★★★".slice(0,full)+"☆☆☆☆☆".slice(0,5-full);
+}
+
+async function loadReviews(){
+ try{
+  const headers={};
+  if(piAccessToken)headers.Authorization="Bearer "+piAccessToken;
+  const response=await fetch(API_REVIEWS_LIST,{headers});
+  const data=await response.json().catch(()=>({}));
+  renderRating(data);
+ }catch(error){
+  console.error("Reviews load:",error);
+ }
+}
+
+function renderRating(data){
+ const average=Number(data&&data.average)||0;
+ const count=Number(data&&data.count)||0;
+ document.getElementById("ratingAvg").textContent=count?average.toFixed(1)+" / 5":"—";
+ document.getElementById("ratingStars").textContent=count?starsText(average):"";
+ document.getElementById("ratingCount").textContent=count?(count===1?"تقييم واحد":count+" تقييم"):"مفيش تقييمات لسه";
+ myReview=data&&data.mine?data.mine:null;
+ myRating=myReview?(Number(myReview.stars)||0):0;
+ const button=document.getElementById("reviewButton");
+ button.hidden=!piUser;
+ button.textContent=myReview?"عدّل تقييمك":"قيّم التطبيق";
+}
+
+function sellNow(){
+ if(!piUser){
+  setStatus("سجّل الدخول بـ Pi الأول عشان تعرض حاجتك للبيع.");
+  loginPi();
+  return;
+ }
+ location.href="/sell";
+}
+
+function openReview(){
+ if(!piUser){
+  setStatus("سجّل الدخول بـ Pi الأول عشان تقيّم التطبيق.");
+  return;
+ }
+ pickStar(myRating);
+ document.getElementById("reviewComment").value=myReview&&myReview.comment?myReview.comment:"";
+ document.getElementById("reviewStatus").textContent="";
+ document.getElementById("reviewModal").classList.add("open");
+}
+
+function closeReview(){
+ document.getElementById("reviewModal").classList.remove("open");
+}
+
+function pickStar(value){
+ myRating=value;
+ document.querySelectorAll("#starPick button").forEach(function(b){
+  b.classList.toggle("on",Number(b.dataset.star)<=value);
+ });
+}
+
+async function submitReview(){
+ if(!(myRating>=1&&myRating<=5)){
+  document.getElementById("reviewStatus").textContent="اختار من ١ لـ٥ نجوم.";
+  return;
+ }
+ const button=document.getElementById("reviewSubmit");
+ button.disabled=true;button.textContent="جارٍ الإرسال...";
+ try{
+  const response=await fetch(API_REVIEWS_CREATE,{
+   method:"POST",
+   headers:{"Content-Type":"application/json",Authorization:"Bearer "+piAccessToken},
+   body:JSON.stringify({stars:myRating,comment:document.getElementById("reviewComment").value})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   throw new Error(data.error==="blocked_content"?"التعليق فيه كلام مش مسموح، عدّله وجرّب تاني.":(data.error||"فشل إرسال التقييم"));
+  }
+  closeReview();
+  await loadReviews();
+ }catch(error){
+  document.getElementById("reviewStatus").textContent=error.message;
+ }finally{
+  button.disabled=false;button.textContent="أرسل التقييم";
+ }
+}
+
+async function initPi(){
  if(!window.Pi){
   setStatus("افتح LOKA داخل Pi Browser لاستخدام خدمات Pi.");
   return;
  }
  try{
-  window.Pi.init({version:"2.0",sandbox:PI_SANDBOX});
+  await window.Pi.init({version:"2.0",sandbox:PI_SANDBOX});
   piSdkReady=true;
-  setStatus("تم تجهيز Pi SDK على Testnet.");
+  setStatus("تم تجهيز Pi SDK.");
  }catch(error){
   console.error("Pi initialization:",error);
   setStatus("تعذر تشغيل Pi SDK: "+error.message);
@@ -136,12 +342,19 @@ function renderProducts(){
   (currentCategory==="All"||p.category===currentCategory)&&
   (p.name.toLowerCase().includes(query)||p.desc.toLowerCase().includes(query))
  );
+ if(!shown.length){
+  document.getElementById("products").innerHTML=`<p class="empty">${productsLoaded?"مفيش منتجات في القسم ده.":"جارٍ تحميل المنتجات..."}</p>`;
+  return;
+ }
  document.getElementById("products").innerHTML=shown.map(p=>`
   <article class="product">
-   <div class="product-art">${p.icon}</div>
+   <a class="product-link" href="/product?id=${p.id}" aria-label="${escapeHTML(p.name)}">
+    <div class="product-art">${p.image_url?`<img class="product-img" src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}" loading="lazy">`:"🛍️"}</div>
+   </a>
    <div class="product-info">
-    <h3>${escapeHTML(p.name)}</h3>
+    <h3><a class="product-name" href="/product?id=${p.id}">${escapeHTML(p.name)}</a></h3>
     <p>${escapeHTML(p.desc)}</p>
+    ${p.rating_count?`<div class="rating-mini"><span class="stars">${starsText(p.rating_avg)}</span> ${p.rating_avg} · ${p.rating_count} تقييم</div>`:""}
     <div class="price">${p.price} Pi</div>
     <button class="add" onclick="addToCart(${p.id})">أضف للسلة</button>
    </div>
@@ -162,11 +375,35 @@ function filterProducts(category,button){
  renderProducts();
 }
 
+function productById(id){
+ return products.find(p=>p.id===id)||null;
+}
+
+function cartTotal(){
+ return cart.reduce((sum,l)=>{const p=productById(l.id);return p?sum+p.price*l.qty:sum;},0);
+}
+
+function saveCart(){
+ try{localStorage.setItem("loka_cart",JSON.stringify(cart));}catch(e){}
+}
+
+function loadCart(){
+ try{
+  const raw=localStorage.getItem("loka_cart");
+  if(!raw)return;
+  const saved=JSON.parse(raw);
+  if(!Array.isArray(saved))return;
+  cart=saved.filter(l=>l&&productById(l.id)&&Number(l.qty)>0).map(l=>({id:l.id,qty:Math.floor(Number(l.qty))}));
+ }catch(e){}
+}
+
 function addToCart(id){
  if(paymentInProgress)return;
- const product=products.find(p=>p.id===id);
+ const product=productById(id);
  if(!product)return;
- cart.push(product);
+ const line=cart.find(l=>l.id===id);
+ if(line){line.qty+=1;}else{cart.push({id:id,qty:1});}
+ saveCart();
  renderCart();
  setStatus("تمت إضافة المنتج إلى السلة.");
 }
@@ -174,6 +411,7 @@ function addToCart(id){
 function removeItem(index){
  if(paymentInProgress)return;
  cart.splice(index,1);
+ saveCart();
  renderCart();
 }
 
@@ -182,24 +420,29 @@ function renderCart(){
  if(!cart.length){
   area.textContent="السلة فارغة";
  }else{
-  area.innerHTML=cart.map((p,i)=>`
+  area.innerHTML=cart.map((l,i)=>{
+   const p=productById(l.id);
+   if(!p)return "";
+   return `
    <div class="cart-line">
-    <span>${escapeHTML(p.name)} — ${p.price} Pi</span>
+    <span>${escapeHTML(p.name)} × ${l.qty} — ${(p.price*l.qty).toFixed(2)} Pi</span>
     <button class="remove" onclick="removeItem(${i})">حذف</button>
    </div>
-  `).join("");
+  `;
+  }).join("");
  }
- const total=cart.reduce((sum,p)=>sum+p.price,0);
+ const total=cartTotal();
  document.getElementById("total").textContent=total.toFixed(2)+" Pi";
+ document.getElementById("payButton").disabled=(total<=0);
 }
 
 async function loginPi(){
- if(!window.Pi||!piSdkReady){
+ if(piUser||!piSdkReady){
   setStatus("افتح LOKA داخل Pi Browser أولاً.");
   return;
  }
  const button=document.getElementById("loginButton");
- button.disabled=true;
+ button.disabled=true;button.textContent="جارٍ تسجيل الدخول...";const authTimer=setTimeout(()=>{if(piUser)return;const b=document.getElementById("loginButton");b.disabled=false;b.textContent="تسجيل الدخول بـ Pi";document.getElementById("status").innerHTML=`<div>افتح اللينك من جوه Pi Browser</div><div><a href="https://loka.pinet.com" style="color:#f5bd45">loka.pinet.com</a></div>`;},8000);
  try{
   const auth=await window.Pi.authenticate(
    ["username","payments"],
@@ -210,19 +453,37 @@ async function loginPi(){
   }
   piUser=auth.user;
   piAccessToken=auth.accessToken;
-  button.textContent="مرحباً "+piUser.username;
+  button.textContent="مرحباً "+piUser.username;clearTimeout(authTimer);
   setStatus("تم تسجيل الدخول بحساب Pi بنجاح.");
+  trackLogin();
+  loadReviews();
+  resolveIncomplete();
  }catch(error){
   console.error("Pi login:",error);
-  setStatus("فشل تسجيل الدخول: "+error.message);
+  button.textContent="تسجيل الدخول بـ Pi";clearTimeout(authTimer);setStatus("فشل تسجيل الدخول: "+error.message);
  }finally{
-  button.disabled=false;
+  if(!piUser)button.disabled=false;
  }
 }
 
 function onIncompletePaymentFound(payment){
  console.warn("Incomplete Pi payment:",payment);
- setStatus("يوجد دفع سابق غير مكتمل. لا تبدأ دفعاً جديداً قبل مراجعة العملية السابقة.");
+ pendingIncomplete=(payment&&payment.identifier)?payment.identifier:null;
+ setStatus("يوجد دفع سابق غير مكتمل، هيتم مراجعته بعد تسجيل الدخول.");
+}
+
+async function resolveIncomplete(){
+ if(!pendingIncomplete||!piAccessToken)return;
+ const id=pendingIncomplete;
+ pendingIncomplete=null;
+ try{
+  const r=await sendToBackend(API_INCOMPLETE,{paymentId:id});
+  if(r&&r.resolved)setStatus("تمت مراجعة الدفع السابق.");
+  else setStatus("الدفع السابق محتاج مراجعة.");
+ }catch(error){
+  console.error("Incomplete payment:",error);
+  setStatus("تعذرت مراجعة الدفع السابق: "+error.message);
+ }
 }
 
 async function sendToBackend(endpoint,payload){
@@ -251,9 +512,26 @@ function setPaymentButton(disabled,label){
  button.textContent=label;
 }
 
+function showOrder(paymentId,txid,total,items){
+ const box=document.getElementById("orderBox");
+ const det=document.getElementById("orderDetails");
+ const lines=(items||[]).map(l=>{const p=productById(l.id);return p?(escapeHTML(p.name)+" × "+l.qty):"";}).filter(Boolean);
+ det.innerHTML=`
+  <div class="order-line">المنتجات: ${lines.join("، ")}</div>
+  <div class="order-line">المبلغ: ${Number(total).toFixed(2)} Pi</div>
+  <div class="order-line">رقم العملية: ${escapeHTML(String(txid||""))}</div>
+  <div class="order-line">رقم الدفع: ${escapeHTML(String(paymentId||""))}</div>
+ `;
+ box.hidden=false;
+}
+
+function closeOrder(){
+ document.getElementById("orderBox").hidden=true;
+}
+
 async function payWithPi(){
  if(paymentInProgress)return;
- if(!cart.length){
+ if(cartTotal()<=0){
   setStatus("السلة فارغة.");
   return;
  }
@@ -266,7 +544,7 @@ async function payWithPi(){
   return;
  }
 
- const total=cart.reduce((sum,p)=>sum+p.price,0);
+ const total=cartTotal();
  if(!Number.isFinite(total)||total<=0){
   setStatus("قيمة الدفع غير صحيحة.");
   return;
@@ -276,24 +554,24 @@ async function payWithPi(){
  approvalFailed=false;
  setPaymentButton(true,"جارٍ تجهيز الدفع...");
  const order={
-  products:cart.map(p=>({id:p.id,name:p.name,price:p.price})),
+  products:cart.map(l=>({id:l.id,qty:l.qty})),
   total:total,
   username:piUser.username,
-  network:"testnet"
+  network:"mainnet"
  };
 
  try{
   await window.Pi.createPayment({
    amount:total,
-   memo:"LOKA Testnet Marketplace Order",
+   memo:"Loka order",
    metadata:order
   },{
    onReadyForServerApproval:async paymentId=>{
     try{
      if(approvalFailed)return;
-     setStatus("جارٍ اعتماد عملية الدفع على Testnet...");
+     setStatus("جارٍ اعتماد عملية الدفع...");
      await sendToBackend(API_APPROVE,{paymentId});
-     setStatus("تم اعتماد الدفع. أكّد العملية في محفظة Pi Testnet.");
+     setStatus("تم اعتماد الدفع. أكّد العملية في محفظة Pi.");
     }catch(error){
      approvalFailed=true;
      console.error("Pi approval error:",error);
@@ -308,49 +586,55 @@ async function payWithPi(){
       setStatus("لم ينجح اعتماد العملية. لا يمكن تأكيدها من التطبيق.");
       return;
      }
-     setStatus("جارٍ تأكيد العملية على Pi Testnet...");
+     setStatus("جارٍ تأكيد العملية...");
      const result=await sendToBackend(API_COMPLETE,{paymentId,txid});
      if(result.completed!==true){
       throw new Error("السيرفر لم يؤكد اكتمال الدفع.");
      }
+     showOrder(paymentId,txid,total,order.products);
      cart=[];
+     saveCart();
      renderCart();
-     setStatus("تم تأكيد الدفع بنجاح على Pi Testnet.");
+     setStatus("تم تأكيد الدفع بنجاح.");
     }catch(error){
      console.error("Pi completion error:",error);
      setStatus("تعذر تأكيد الدفع على السيرفر: "+error.message+
        ". احتفظ ببيانات العملية ولا تكرر الدفع.");
     }finally{
      paymentInProgress=false;
-     setPaymentButton(false,"الدفع التجريبي باستخدام Pi");
+     setPaymentButton(false,"الدفع باستخدام Pi");
     }
    },
 
    onCancel:paymentId=>{
     console.log("Payment cancelled:",paymentId);
     paymentInProgress=false;
-    setPaymentButton(false,"الدفع التجريبي باستخدام Pi");
+    setPaymentButton(false,"الدفع باستخدام Pi");
     setStatus("تم إلغاء عملية الدفع.");
    },
 
    onError:(error,payment)=>{
     console.error("Pi payment error:",error,payment);
     paymentInProgress=false;
-    setPaymentButton(false,"الدفع التجريبي باستخدام Pi");
+    setPaymentButton(false,"الدفع باستخدام Pi");
     setStatus("حدث خطأ في الدفع: "+(error?.message||String(error)));
    }
   });
  }catch(error){
   console.error("Create payment error:",error);
   paymentInProgress=false;
-  setPaymentButton(false,"الدفع التجريبي باستخدام Pi");
+  setPaymentButton(false,"الدفع باستخدام Pi");
   setStatus("تعذر بدء الدفع: "+error.message);
  }
 }
 
+loadCart();
 renderProducts();
 renderCart();
-initPi();
+loadProducts().then(()=>{renderProducts();renderCart();});
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){initPi().then(()=>{trackVisit();loadReviews();loginPi();});});}else{initPi().then(()=>{trackVisit();loadReviews();loginPi();});}
 </script>
 </body>
 </html>
+
+

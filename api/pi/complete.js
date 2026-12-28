@@ -1,72 +1,134 @@
-// Vercel Serverless Function — Testnet only
-// Migrated from netlify/functions/complete.js, plus server-side Supabase recording.
+// Vercel Serverless Function — Mainnet
 // Route: POST /api/pi/complete
 // Env:
-//   PI_SECRET_KEY (Testnet Pi app secret — NOT the Mainnet value)
-//   SUPABASE_URL (e.g. https://valmvuperfpsftqoptbp.supabase.co)
+//   PI_SECRET_KEY (the Mainnet app's Server API Key from the Pi Developer Portal)
+//   SUPABASE_URL (e.g. https://mrqjbgwxtwnlfrluoloz.supabase.co)
 //   SUPABASE_SERVICE_ROLE_KEY (preferred, server-only — never put in frontend code)
-//     — if it is not set, SUPABASE_ANON_KEY is used as a fallback, but only if the
-//       payments / user_profiles RLS policies allow anon INSERT.
-// Recording a payment must never fail the payment itself: if Supabase is
-// unreachable or misconfigured, the Pi completion is still returned as done
-// and the recording error is only logged / returned in `recording`.
+//     — if it is not set, SUPABASE_ANON_KEY is used as a fallback.
+// The only thing this function records is the order rows in public.orders.
+//
+// Per Pi docs (pi-sdk-docs/platform/Payments): Server-Side Completion needs the txid.
+// The user is identified by GET /v2/me with the caller's access token — never by
+// anything the browser sends (pi-sdk-docs/platform/SdkReference: the user object is
+// "only for presentation logic", the backend must use /me as the source of truth).
+// The amount is checked against the app's own product catalog before anything is granted.
+
+import { verifyUser } from './approve.js';
+
+const P = process.env.SUPABASE_TABLE_PREFIX || '';
+
+const SUPABASE_SCHEMA = process.env.SUPABASE_SCHEMA || '';
+function dbHeaders(key, extra) {
+  const h = { apikey: key, Authorization: `Bearer ${key}` };
+  if (SUPABASE_SCHEMA) { h['Accept-Profile'] = SUPABASE_SCHEMA; h['Content-Profile'] = SUPABASE_SCHEMA; }
+  return Object.assign(h, extra || {});
+}
+
 
 const PI_API_BASE = 'https://api.minepi.com/v2';
 
-async function recordInSupabase({ username, amount, plan, paymentId, txid, status }) {
+function storeEnv() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
-  if (!url || !key) return { skipped: true, reason: 'Supabase env vars not configured' };
+  return url && key ? { url, key } : null;
+}
 
+// Prices come from the products table, never from the browser.
+async function loadCatalog(ids) {
+  const env = storeEnv();
+  if (!env || !ids.length) return null;
+  const list = ids.map((id) => Number(id)).filter((n) => Number.isFinite(n)).join(',');
+  if (!list) return null;
+  const r = await fetch(`${env.url}/rest/v1/${P}products?select=id,price,seller_uid,seller_name,status&id=in.(${list})`, {
+    headers: dbHeaders(env.key),
+  });
+  if (!r.ok) return null;
+  const rows = await r.json();
+  const map = {};
+  for (const row of rows || []) {
+    if (row.status === 'active') map[Number(row.id)] = row;
+  }
+  return map;
+}
+
+function serverKey() {
+  return (process.env.PI_SECRET_KEY || '').replace(/[^\x20-\x7E]/g, '').trim();
+}
+
+function bearerToken(req) {
+  const raw = req.headers.authorization || req.headers.Authorization || '';
+  const match = /^Bearer\s+(.+)$/i.exec(String(raw));
+  return match ? match[1].trim() : '';
+}
+
+export async function expectedAmount(metadata) {
+  const items = metadata && Array.isArray(metadata.products) ? metadata.products : null;
+  if (!items || !items.length) return null;
+  const catalog = await loadCatalog(items.map((it) => it && it.id));
+  if (!catalog) return null;
+  let sum = 0;
+  for (const item of items) {
+    const id = Number(item && item.id);
+    const qty = Number(item && item.qty ? item.qty : 1);
+    const product = catalog[id];
+    if (!product || !Number.isFinite(qty) || qty < 1) return null;
+    sum += Number(product.price) * qty;
+  }
+  return Math.round(sum * 100) / 100;
+}
+
+async function recordOrder({ payment, user, items, amount }) {
+  const env = storeEnv();
+  if (!env) return { skipped: true };
+  const catalog = await loadCatalog(items.map((it) => it && it.id));
   const headers = {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
+    apikey: env.key,
+    Authorization: `Bearer ${env.key}`,
     'Content-Type': 'application/json',
-    Prefer: 'return=minimal',
+    Prefer: 'return=minimal,resolution=ignore-duplicates',
   };
-
-  // 1) payments table — columns verified to exist: username, amount, payment_id, status.
-  // txid is tried first; if the table has no txid column Supabase rejects it
-  // (PGRST204) and we retry without txid instead of losing the whole record.
-  const paymentRow = { username, amount, payment_id: paymentId, status, txid };
-  let r = await fetch(`${url}/rest/v1/payments`, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(paymentRow),
+  const rows = items.map((it) => {
+    const id = Number(it && it.id);
+    const qty = Number(it && it.qty ? it.qty : 1);
+    const product = catalog ? catalog[id] : null;
+    return {
+      payment_id: payment.identifier,
+      txid: (payment.transaction && payment.transaction.txid) || null,
+      buyer_uid: user.uid,
+      buyer_name: user.username || null,
+      product_id: id,
+      seller_uid: product ? product.seller_uid : null,
+      seller_name: product ? product.seller_name : null,
+      quantity: qty,
+      amount: product ? Math.round(Number(product.price) * qty * 100) / 100 : null,
+      total_amount: amount,
+      memo: payment.memo || null,
+      status: 'paid',
+    };
   });
-  if (!r.ok) {
-    const errText = await r.text().catch(() => '');
-    if (errText.includes('txid')) {
-      delete paymentRow.txid;
-      r = await fetch(`${url}/rest/v1/payments`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(paymentRow),
-      });
-    }
-    if (!r.ok) {
-      return { skipped: false, ok: false, table: 'payments', status: r.status, detail: errText.slice(0, 300) };
-    }
+  if (!rows.length) return { skipped: true };
+  const r = await fetch(`${env.url}/rest/v1/${P}orders`, { method: 'POST', headers, body: JSON.stringify(rows) });
+  return { ok: r.ok, status: r.status };
+}
+
+export async function grantForPayment(payment, user) {
+  const expected = await expectedAmount(payment && payment.metadata);
+  const amount = Number(payment && payment.amount);
+  const products = payment && payment.metadata && Array.isArray(payment.metadata.products)
+    ? payment.metadata.products
+    : [];
+
+  if (expected === null) {
+    return { granted: false, reason: 'unknown_products', amount, expected: null, products };
+  }
+  if (!Number.isFinite(amount) || amount < expected) {
+    return { granted: false, reason: 'amount_mismatch', amount, expected, products };
   }
 
-  // 2) user_profiles — subscription for 30 days, same as the old frontend upsert.
-  const expiry = new Date();
-  expiry.setDate(expiry.getDate() + 30);
-  const profileRow = {
-    username,
-    plan_type: plan || 'standard',
-    subscription_expiry: expiry.toISOString(),
-  };
-  const p = await fetch(`${url}/rest/v1/user_profiles?on_conflict=username`, {
-    method: 'POST',
-    headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
-    body: JSON.stringify(profileRow),
-  });
-  if (!p.ok) {
-    return { skipped: false, ok: false, table: 'user_profiles', status: p.status, detail: (await p.text().catch(() => '')).slice(0, 300) };
-  }
-
-  return { skipped: false, ok: true };
+  const username = (user && user.username) || (user && user.uid) || null;
+  const items = payment.metadata.products;
+  const order = await recordOrder({ payment, user, items, amount }).catch((e) => ({ skipped: false, detail: e.message }));
+  return { granted: true, amount, expected, products, username, order };
 }
 
 export default async function handler(req, res) {
@@ -74,25 +136,39 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
-  const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-  const { paymentId, txid } = body;
+  const KEY = serverKey();
+  if (!KEY) {
+    return res.status(500).json({ error: 'PI_SECRET_KEY is not configured' });
+  }
 
+  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  const { paymentId, txid } = body;
   if (!paymentId || !txid) {
     return res.status(400).json({ error: 'Missing paymentId or txid' });
   }
 
-  // See approve.js: strip invisible/non-ASCII characters from the secret
-  // (a U+200F RTL mark once broke the Authorization header here too).
-  const PI_SECRET_KEY = (process.env.PI_SECRET_KEY || '').replace(/[^\x20-\x7E]/g, '').trim();
-  if (!PI_SECRET_KEY) {
-    return res.status(500).json({ error: 'PI_SECRET_KEY is not configured' });
+  const user = await verifyUser(bearerToken(req));
+  if (!user) {
+    return res.status(401).json({ error: 'unauthorized' });
   }
 
   try {
-    const response = await fetch(`${PI_API_BASE}/payments/${paymentId}/complete`, {
+    const paymentRes = await fetch(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}`, {
+      headers: { Authorization: `Key ${KEY}` },
+    });
+    if (!paymentRes.ok) {
+      const error = await paymentRes.json().catch(() => ({ message: 'Pi API error' }));
+      return res.status(paymentRes.status).json({ error });
+    }
+    const before = await paymentRes.json();
+    if (before && before.user_uid && before.user_uid !== user.uid) {
+      return res.status(403).json({ error: 'forbidden' });
+    }
+
+    const response = await fetch(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`, {
       method: 'POST',
       headers: {
-        Authorization: `Key ${PI_SECRET_KEY}`,
+        Authorization: `Key ${KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ txid }),
@@ -104,25 +180,19 @@ export default async function handler(req, res) {
     }
 
     const data = await response.json().catch(() => ({}));
-    // Trust Pi's response for amount/plan, not the browser's copy.
-    const payment = data && data.amount !== undefined ? data : data.payment || data;
-    const amount = payment.amount ?? body.amount ?? null;
-    const plan = (payment.metadata && payment.metadata.plan) || body.plan || body.plan_type || 'standard';
-    const username = body.username || (payment.metadata && payment.metadata.username) || null;
+    const payment = data && data.identifier ? data : (data.payment || data);
+    const result = await grantForPayment(payment, user);
 
-    let recording = { skipped: true, reason: 'no username supplied by frontend' };
-    if (username && amount !== null) {
-      recording = await recordInSupabase({
-        username,
-        amount,
-        plan,
-        paymentId,
-        txid,
-        status: 'Success',
-      }).catch((e) => ({ skipped: false, ok: false, detail: e.message }));
-    }
-
-    return res.status(200).json({ completed: true, data, recording });
+    return res.status(200).json({
+      completed: true,
+      granted: result.granted,
+      reason: result.reason || null,
+      amount: result.amount,
+      expected: result.expected,
+      products: result.products,
+      username: result.username || null,
+      order: result.order || null,
+    });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }

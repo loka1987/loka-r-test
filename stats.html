@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>أرقام Loka</title>
+<script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+<style>
+:root{--gold:#f5bd45;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif;padding:26px 6%}
+h1{font-size:24px;margin:0 0 6px}
+p.hint{color:var(--muted);font-size:14px;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:18px}
+.card{background:var(--card);border:1px solid #382b4d;border-radius:14px;padding:18px}
+.card .label{color:var(--muted);font-size:14px;margin-bottom:8px}
+.card .value{color:var(--gold);font-size:30px;font-weight:bold}
+#status{color:var(--muted);font-size:14px;margin-top:14px;min-height:20px}
+.nf{text-align:center;padding:70px 10px;color:var(--muted)}
+.nf h1{font-size:30px;color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+ <h1>أرقام Loka</h1>
+ <p class="hint">صفحة خاصة.</p>
+ <div id="status">جارٍ التحقق...</div>
+ <div class="grid" id="grid"></div>
+</div>
+
+<script>
+"use strict";
+const PI_SANDBOX = true;
+let piAccessToken = null;
+
+function fmt(n){ return Number(n||0).toLocaleString("en-US"); }
+function card(label, value){ return '<div class="card"><div class="label">'+label+'</div><div class="value">'+value+'</div></div>'; }
+
+function notFound(){
+ document.title="غير موجود";
+ document.getElementById("app").innerHTML='<div class="nf"><h1>الصفحة غير موجودة</h1><p>مفيش حاجة هنا.</p></div>';
+}
+
+function tokenFromUrl(){
+ const params=new URLSearchParams(location.search);
+ const k=params.get("k");
+ if(k){ try{ localStorage.setItem("loka_stats_key",k); }catch(e){} return k; }
+ try{ return localStorage.getItem("loka_stats_key")||""; }catch(e){ return ""; }
+}
+
+async function piLogin(){
+ if(!window.Pi)return null;
+ try{
+  await window.Pi.init({version:"2.0",sandbox:PI_SANDBOX});
+  const auth=await Promise.race([
+   window.Pi.authenticate(["username"],function(){}),
+   new Promise(function(resolve){ setTimeout(function(){ resolve(null); },9000); })
+  ]);
+  if(auth&&auth.accessToken){ piAccessToken=auth.accessToken; return piAccessToken; }
+ }catch(error){ console.error("Pi login:",error); }
+ return null;
+}
+
+async function fetchSummary(){
+ const attempts=[];
+ if(piAccessToken)attempts.push({headers:{Authorization:"Bearer "+piAccessToken}});
+ const token=tokenFromUrl();
+ if(token)attempts.push({headers:{"x-stats-token":token},query:"&k="+encodeURIComponent(token)});
+ for(const attempt of attempts){
+  const response=await fetch("/api/stats?op=summary"+(attempt.query||""),{headers:attempt.headers});
+  if(response.status===404) continue;
+  if(!response.ok) continue;
+  return response.json();
+ }
+ return null;
+}
+
+async function start(){
+ await piLogin();
+ const status=document.getElementById("status");
+ const data=await fetchSummary();
+ if(!data||!data.stats){ notFound(); return; }
+ const s=data.stats||{};
+ document.getElementById("grid").innerHTML=
+  card("زوار النهارده", fmt(s.today_visitors))+
+  card("إجمالي الزوار", fmt(s.total_visitors))+
+  card("مستخدمين سجلوا بـ Pi", fmt(s.pi_users));
+ status.textContent="آخر تحديث: "+new Date().toLocaleString("ar-EG");
+}
+
+if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",start); } else { start(); }
+</script>
+</body>
+</html>

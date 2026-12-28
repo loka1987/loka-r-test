@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بيع منتج — LOKA Testnet</title>
+<meta name="description" content="اعرض منتجك أو خدمتك على LOKA وبيعها بعملة Pi.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2354218a'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23f5bd45'>L</text></svg>">
+<script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+<style>
+:root{--gold:#f5bd45;--purple:#54218a;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 6%;background:#19122a;border-bottom:1px solid #38294d}
+.logo{font-size:24px;font-weight:900;color:var(--gold);letter-spacing:2px}
+a{color:var(--gold)}
+button{cursor:pointer;border:0;border-radius:10px;font-weight:bold;padding:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+main{padding:24px 6%;max-width:640px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}
+.hint{color:var(--muted);font-size:14px;line-height:1.8;margin:0 0 18px}
+label{display:block;font-size:14px;margin:14px 0 6px;color:#e5dcf2}
+input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid #49385c;background:var(--card);color:#fff;font-size:15px;font-family:inherit}
+textarea{min-height:90px;resize:vertical}
+.submit{background:var(--gold);color:#21143d;width:100%;margin-top:20px;font-size:16px}
+#status{color:var(--muted);font-size:14px;margin-top:14px;line-height:1.9;overflow-wrap:anywhere}
+.ok{color:#8ee6a1}
+.err{color:#ff9b9b}
+#preview{max-width:100%;border-radius:12px;margin-top:10px;display:none}
+.login{background:var(--gold);color:#21143d;min-width:132px;white-space:nowrap}
+footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-top:1px solid #38294d;margin-top:30px}
+</style>
+<style>.testnet-badge{position:fixed;bottom:10px;left:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
+</head>
+<body>
+<div class="testnet-badge">بيئة تجريبية — Testnet</div>
+<header>
+ <div class="logo">LOKA</div>
+ <div style="display:flex;gap:10px;align-items:center">
+  <a href="/" style="font-size:14px">المتجر</a>
+  <button class="login" id="loginButton" onclick="loginPi()">تسجيل الدخول بـ Pi</button>
+ </div>
+</header>
+<main>
+ <h1>بيع منتج</h1>
+ <p class="hint">اعرض منتجك أو خدمتك. المنتج بيظهر في المتجر على طول، وبيتراجع يوميًا.</p>
+ <form id="sellForm" onsubmit="submitProduct(event)">
+  <label for="name">اسم المنتج</label>
+  <input id="name" maxlength="80" required placeholder="مثال: تصميم شعار">
+  <label for="description">الوصف</label>
+  <textarea id="description" maxlength="800" required placeholder="اكتب اللي المشتري بياخده بالظبط، وليه يشتريه منك"></textarea>
+  <label for="details">تفاصيل (اختياري)</label>
+  <input id="details" maxlength="200" placeholder="مثال: المقاس، الصيغة، مدة التسليم">
+  <label for="price">السعر بالـPi</label>
+  <input id="price" type="number" min="0.01" max="1000" step="0.01" required placeholder="1">
+  <label for="category">القسم</label>
+  <select id="category">
+   <option value="Digital">منتجات رقمية</option>
+   <option value="Services">خدمات</option>
+   <option value="Design">تصميم</option>
+   <option value="Other">أخرى</option>
+  </select>
+  <label for="image">صورة المنتج (مطلوبة)</label>
+  <input id="image" type="file" accept="image/png,image/jpeg,image/webp" required>
+  <img id="preview" alt="معاينة الصورة">
+  <button class="submit" id="submitButton" type="submit" disabled>انشر المنتج</button>
+  <div id="status" role="status" aria-live="polite">افتح الصفحة من جوه Pi Browser عشان تسجل الدخول.</div>
+ </form>
+</main>
+<footer><div class="logo">LOKA</div><p>LOKA — سوق إلكتروني</p></footer>
+<script>
+"use strict";
+
+function trackVisit(){
+ try{
+  let vid=localStorage.getItem("loka_vid");
+  if(!vid){ vid=Date.now().toString(36)+Math.random().toString(36).slice(2,10); localStorage.setItem("loka_vid",vid); }
+  const payload=JSON.stringify({path:location.pathname,visitorId:vid});
+  if(navigator.sendBeacon){
+   navigator.sendBeacon("/api/stats?op=hit",new Blob([payload],{type:"application/json"}));
+  }else{
+   fetch("/api/stats?op=hit",{method:"POST",headers:{"Content-Type":"application/json"},body:payload,keepalive:true}).catch(function(){});
+  }
+ }catch(e){}
+}
+
+function trackLogin(){
+ try{
+  if(!piAccessToken)return;
+  fetch("/api/stats?op=login",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+piAccessToken},body:"{}"}).catch(function(){});
+ }catch(e){}
+}
+
+
+const PI_SANDBOX = true;
+const API_CREATE = "/api/products/create";
+
+let piUser = null;
+let piAccessToken = null;
+let piSdkReady = false;
+let imageData = null;
+
+function setStatus(message, cls) {
+  const el = document.getElementById("status");
+  el.textContent = message;
+  el.className = cls || "";
+}
+
+function initPi() {
+  if (!window.Pi) {
+    setStatus("افتح الصفحة من جوه Pi Browser عشان تسجل الدخول.");
+    return;
+  }
+  window.Pi.init({ version: "2.0", sandbox: PI_SANDBOX }).then(() => {
+    piSdkReady = true;
+    loginPi();
+  }).catch((error) => {
+    setStatus("تعذر تشغيل Pi SDK: " + error.message, "err");
+  });
+}
+
+async function loginPi() {
+  if (piUser || !piSdkReady) return;
+  const button = document.getElementById("loginButton");
+  button.disabled = true;
+  button.textContent = "جارٍ تسجيل الدخول...";
+  const timer = setTimeout(() => {
+    if (piUser) return;
+    button.disabled = false;
+    button.textContent = "تسجيل الدخول بـ Pi";
+    document.getElementById("status").innerHTML = '<div>افتح اللينك من جوه Pi Browser</div><div><a href="https://loka.pinet.com">loka.pinet.com</a></div>';
+  }, 8000);
+  try {
+    const auth = await window.Pi.authenticate(["username", "payments"], (payment) => {
+      console.warn("Incomplete Pi payment:", payment);
+    });
+    clearTimeout(timer);
+    if (!auth || !auth.user || !auth.accessToken) throw new Error("بيانات تسجيل الدخول غير مكتملة.");
+    piUser = auth.user;
+    piAccessToken = auth.accessToken;
+    button.textContent = "مرحباً " + piUser.username;
+    document.getElementById("submitButton").disabled = false;
+    setStatus("تم تسجيل الدخول. اكتب بيانات المنتج وانشره.", "ok");
+  } catch (error) {
+    clearTimeout(timer);
+    button.disabled = false;
+    button.textContent = "تسجيل الدخول بـ Pi";
+    setStatus("فشل تسجيل الدخول: " + error.message, "err");
+  }
+}
+
+function resizeImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("تعذر قراءة الصورة."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("الصورة مش مقروءة."));
+      img.onload = () => {
+        const max = 1000;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById("image").addEventListener("change", async (event) => {
+  const file = event.target.files && event.target.files[0];
+  const preview = document.getElementById("preview");
+  if (!file) {
+    imageData = null;
+    preview.style.display = "none";
+    return;
+  }
+  try {
+    imageData = await resizeImage(file);
+    preview.src = imageData;
+    preview.style.display = "block";
+  } catch (error) {
+    imageData = null;
+    preview.style.display = "none";
+    setStatus(error.message, "err");
+  }
+});
+
+const ERRORS = {
+  invalid_name: "اسم المنتج لازم يكون بين ٣ و٨٠ حرف.",
+  invalid_description: "الوصف لازم يكون بين ٢٠ و٨٠٠ حرف.",
+  invalid_details: "التفاصيل طويلة، خليها أقل من ٢٠٠ حرف.",
+  image_required: "لازم ترفع صورة للمنتج.",
+  invalid_category: "اختار قسم صحيح.",
+  invalid_price: "السعر لازم يكون بين 0.01 و1000 Pi.",
+  blocked_content: "المحتوى ده مش مسموح في المتجر.",
+  duplicate_product: "عندك منتج بنفس الاسم بالفعل.",
+  invalid_image: "صيغة الصورة مش مدعومة. استخدم PNG أو JPG أو WebP.",
+  image_too_large: "الصورة كبيرة. جرّب صورة أصغر.",
+  image_upload_failed: "تعذر رفع الصورة، جرّب تاني.",
+  store_not_configured: "المتجر مش متظبط على السيرفر.",
+  unauthorized: "سجّل الدخول من جديد.",
+  default: "حصل خطأ، جرّب تاني."
+};
+
+async function submitProduct(event) {
+  event.preventDefault();
+  if (!piAccessToken) {
+    setStatus("سجّل الدخول بـ Pi الأول.", "err");
+    return;
+  }
+  const button = document.getElementById("submitButton");
+  button.disabled = true;
+  setStatus("جارٍ نشر المنتج...");
+  const payload = {
+    name: document.getElementById("name").value,
+    description: document.getElementById("description").value,
+    details: document.getElementById("details").value,
+    price: Number(document.getElementById("price").value),
+    category: document.getElementById("category").value,
+    image: imageData
+  };
+  try {
+    const response = await fetch(API_CREATE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + piAccessToken },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(ERRORS[data.error] || ERRORS.default);
+    }
+    setStatus("تم نشر المنتج. هيظهر في المتجر.", "ok");
+    document.getElementById("sellForm").reset();
+    imageData = null;
+    document.getElementById("preview").style.display = "none";
+  } catch (error) {
+    setStatus(error.message, "err");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", function () { initPi(); });
+} else {
+  initPi();
+}
+
+trackVisit();
+</script>
+</body>
+</html>

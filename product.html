@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منتج — LOKA Testnet</title>
+<meta name="description" content="تفاصيل المنتج وتقييمات المشترين على LOKA.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2354218a'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23f5bd45'>L</text></svg>">
+<script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+<style>
+:root{--gold:#f5bd45;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 6%;background:#19122a;border-bottom:1px solid #38294d}
+.logo{font-size:27px;font-weight:900;color:var(--gold);letter-spacing:3px}
+button{cursor:pointer;border:0;border-radius:10px;font-weight:bold;padding:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary,.login,.add{background:var(--gold);color:#21143d}
+.ghost{background:#49304d;color:white}
+a{color:var(--gold)}
+.wrap{max-width:1000px;margin:0 auto;padding:26px 6%}
+.top{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:start}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+.hero-img{width:100%;border-radius:16px;display:block;background:#2a2040;aspect-ratio:3/2;object-fit:cover}
+.info h1{font-size:27px;margin:0 0 10px}
+.price{color:var(--gold);font-weight:bold;font-size:26px;margin:8px 0}
+.pi-note{color:var(--muted);font-size:12px;margin:0 0 8px}
+.meta{color:var(--muted);font-size:14px;line-height:2}
+.chip{display:inline-block;background:#2a2040;border:1px solid #443454;border-radius:999px;padding:4px 12px;font-size:13px;color:#d1c6df;margin-inline-end:6px}
+.stars{color:var(--gold);letter-spacing:2px}
+.rate-line{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:15px}
+.desc{color:#d1c6df;line-height:1.9;margin:14px 0}
+.details{background:#1d162c;border:1px solid #49385c;border-radius:12px;padding:14px;color:#d1c6df;font-size:14px;line-height:1.9}
+.add{width:100%;margin-top:16px;font-size:16px}
+.note{color:var(--muted);font-size:14px;margin-top:12px;min-height:20px}
+section.reviews{margin-top:34px}
+.section-title{font-size:21px;margin:0 0 14px}
+.review{background:var(--card);border:1px solid #382b4d;border-radius:12px;padding:14px;margin-bottom:10px}
+.review .who{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted)}
+.review p{margin:8px 0 0;color:#d1c6df;line-height:1.8;font-size:14px}
+.form{background:var(--card);border:1px solid #49385c;border-radius:14px;padding:18px;margin-top:16px}
+.star-pick{display:flex;gap:6px;direction:ltr;justify-content:center;margin:8px 0 12px}
+.star-pick button{background:none;color:#5b4a75;font-size:32px;padding:0 2px;line-height:1}
+.star-pick button.on{color:var(--gold)}
+textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid #49385c;background:#19122a;color:white;padding:10px;font-family:inherit;font-size:14px}
+footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #382b4d;font-size:13px;margin-top:30px}
+</style>
+<style>.testnet-badge{position:fixed;bottom:10px;left:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
+</head>
+<body>
+<div class="testnet-badge">بيئة تجريبية — Testnet</div>
+<header>
+ <div class="logo">LOKA</div>
+ <div style="display:flex;gap:10px;align-items:center">
+  <a href="/" style="font-size:14px;text-decoration:none;white-space:nowrap">الرئيسية</a>
+  <button class="login" id="loginButton" onclick="loginPi()">تسجيل الدخول بـ Pi</button>
+ </div>
+</header>
+
+<div class="wrap">
+ <div id="body"><p class="meta">جارٍ تحميل المنتج...</p></div>
+</div>
+
+<footer>
+ <div class="logo">LOKA</div>
+ <p>© 2026 LOKA</p>
+</footer>
+
+<script>
+"use strict";
+const PI_SANDBOX = true;
+const API_GET = "/api/products/get";
+const API_REVIEW = "/api/products/reviews/create";
+
+let piUser = null;
+let piAccessToken = null;
+let piSdkReady = false;
+let product = null;
+let myRating = 0;
+let myReview = null;
+let canReview = false;
+
+function escapeHTML(value){
+ return String(value==null?"":value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function starsText(value){
+ const full=Math.max(0,Math.min(5,Math.round(Number(value)||0)));
+ return "★★★★★".slice(0,full)+"☆☆☆☆☆".slice(0,5-full);
+}
+function productId(){
+ const params=new URLSearchParams(location.search);
+ const id=Number(params.get("id"));
+ return Number.isFinite(id)&&id>0?id:null;
+}
+
+async function initPi(){
+ if(!window.Pi)return;
+ try{ await window.Pi.init({version:"2.0",sandbox:PI_SANDBOX}); piSdkReady=true; }catch(error){ console.error("Pi init:",error); }
+}
+
+async function loginPi(){
+ if(piUser||!piSdkReady)return;
+ const button=document.getElementById("loginButton");
+ button.disabled=true;button.textContent="جارٍ تسجيل الدخول...";
+ const timer=setTimeout(function(){ if(piUser)return; button.disabled=false; button.textContent="تسجيل الدخول بـ Pi"; },8000);
+ try{
+  const auth=await window.Pi.authenticate(["username","payments"],function(){});
+  if(!auth||!auth.user||!auth.accessToken)throw new Error("بيانات تسجيل الدخول غير مكتملة.");
+  piUser=auth.user; piAccessToken=auth.accessToken;
+  button.textContent="مرحباً "+piUser.username; clearTimeout(timer);
+  trackLogin();
+  await load();
+ }catch(error){
+  console.error("Pi login:",error); button.textContent="تسجيل الدخول بـ Pi"; clearTimeout(timer); button.disabled=false;
+ }
+}
+
+
+function trackVisit(){
+ try{
+  let vid=localStorage.getItem("loka_vid");
+  if(!vid){ vid=Date.now().toString(36)+Math.random().toString(36).slice(2,10); localStorage.setItem("loka_vid",vid); }
+  const payload=JSON.stringify({path:location.pathname,visitorId:vid});
+  if(navigator.sendBeacon){
+   navigator.sendBeacon("/api/stats?op=hit",new Blob([payload],{type:"application/json"}));
+  }else{
+   fetch("/api/stats?op=hit",{method:"POST",headers:{"Content-Type":"application/json"},body:payload,keepalive:true}).catch(function(){});
+  }
+ }catch(e){}
+}
+
+function trackLogin(){
+ try{
+  if(!piAccessToken)return;
+  fetch("/api/stats?op=login",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+piAccessToken},body:"{}"}).catch(function(){});
+ }catch(e){}
+}
+
+async function load(){
+ const id=productId();
+ if(!id){ document.getElementById("body").innerHTML='<p class="meta">المنتج غير موجود. <a href="/">ارجع للسوق</a></p>'; return; }
+ try{
+  const headers={};
+  if(piAccessToken)headers.Authorization="Bearer "+piAccessToken;
+  const response=await fetch(API_GET+"?id="+id,{headers});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.product){
+   document.getElementById("body").innerHTML='<p class="meta">المنتج غير موجود. <a href="/">ارجع للسوق</a></p>';
+   return;
+  }
+  product=data.product;
+  myReview=data.mine||null;
+  canReview=!!data.canReview;
+  myRating=myReview?(Number(myReview.stars)||0):0;
+  render(data);
+ }catch(error){
+  console.error("Product load:",error);
+  document.getElementById("body").innerHTML='<p class="meta">تعذر تحميل المنتج. جرّب تاني.</p>';
+ }
+}
+
+function render(data){
+ document.title=product.name+" — LOKA";
+ const rating=data.rating||{average:0,count:0};
+ const reviews=data.reviews||[];
+ const reviewHtml=reviews.length?reviews.map(function(r){
+  return '<div class="review"><div class="who"><span>'+escapeHTML(r.user_name||"مستخدم")+'</span><span class="stars">'+starsText(r.stars)+'</span></div>'+(r.comment?'<p>'+escapeHTML(r.comment)+'</p>':'')+'</div>';
+ }).join(""):'<p class="meta">مفيش تقييمات لسه. أول تقييم يبقى من مشتري.</p>';
+
+ const formHtml=piUser
+  ?(canReview
+    ?'<div class="form"><h3 style="margin:0 0 6px;font-size:17px">قيّم المنتج</h3><div class="star-pick" id="starPick">'
+      +[1,2,3,4,5].map(function(n){return '<button type="button" data-star="'+n+'" onclick="pickStar('+n+')">★</button>';}).join("")
+      +'</div><textarea id="reviewComment" maxlength="500" placeholder="تجربتك مع المنتج (اختياري)"></textarea>'
+      +'<div style="display:flex;gap:10px;margin-top:12px"><button class="primary" id="reviewSubmit" onclick="submitReview()" style="flex:1">أرسل التقييم</button></div>'
+      +'<div id="reviewStatus" class="note"></div></div>'
+    :'<div class="form"><p class="meta" style="margin:0">التقييم للمشترين بس. بعد ما تشتري المنتج هتقدر تقيّمه.</p></div>')
+  :'<div class="form"><p class="meta" style="margin:0">سجّل الدخول بـ Pi عشان تقيّم المنتج.</p></div>';
+
+ document.getElementById("body").innerHTML=
+  '<div class="top">'
+  +'<img class="hero-img" src="'+escapeHTML(product.image_url||"")+'" alt="'+escapeHTML(product.name)+'">'
+  +'<div class="info">'
+  +'<h1>'+escapeHTML(product.name)+'</h1>'
+  +'<div class="price">'+Number(product.price)+' Pi</div>'
+  +'<div class="pi-note">السعر بالـPi وبيتحدّث مع سعر السوق.</div>'
+  +'<div class="rate-line"><span class="stars">'+starsText(rating.average)+'</span><span>'+(rating.count?(rating.average.toFixed(1)+' / 5 · '+rating.count+' تقييم'):'مفيش تقييمات')+'</span></div>'
+  +'<div class="meta"><span class="chip">'+escapeHTML(product.category)+'</span><span class="chip">البايع: '+escapeHTML(product.seller_name||"LOKA")+'</span></div>'
+  +'<p class="desc">'+escapeHTML(product.description||"")+'</p>'
+  +(product.details?'<div class="details">'+escapeHTML(product.details)+'</div>':'')
+  +'<button class="add" onclick="addToCart()">أضف للسلة</button>'
+  +'<div class="note" id="addNote"></div>'
+  +'</div></div>'
+  +'<section class="reviews"><h2 class="section-title">تقييمات المشترين ('+rating.count+')</h2>'+reviewHtml+formHtml+'</section>';
+
+ if(piUser)pickStar(myRating);
+}
+
+function pickStar(value){
+ myRating=value;
+ document.querySelectorAll("#starPick button").forEach(function(b){
+  b.classList.toggle("on",Number(b.dataset.star)<=value);
+ });
+}
+
+async function submitReview(){
+ if(!(myRating>=1&&myRating<=5)){
+  document.getElementById("reviewStatus").textContent="اختار من ١ لـ٥ نجوم.";return;
+ }
+ const button=document.getElementById("reviewSubmit");
+ button.disabled=true;button.textContent="جارٍ الإرسال...";
+ try{
+  const response=await fetch(API_REVIEW,{
+   method:"POST",
+   headers:{"Content-Type":"application/json",Authorization:"Bearer "+piAccessToken},
+   body:JSON.stringify({productId:productId(),stars:myRating,comment:document.getElementById("reviewComment").value})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   throw new Error(data.error==="not_buyer"?"التقييم للمشترين بس.":(data.error==="blocked_content"?"التعليق فيه كلام مش مسموح، عدّله وجرّب تاني.":(data.error||"فشل إرسال التقييم")));
+  }
+  await load();
+ }catch(error){
+  document.getElementById("reviewStatus").textContent=error.message;
+ }finally{
+  button.disabled=false;button.textContent="أرسل التقييم";
+ }
+}
+
+function addToCart(){
+ if(!product)return;
+ let cart=[];
+ try{
+  const raw=localStorage.getItem("loka_cart");
+  const saved=raw?JSON.parse(raw):[];
+  if(Array.isArray(saved))cart=saved.filter(function(l){return l&&Number(l.id)>0;});
+ }catch(e){}
+ const line=cart.find(function(l){return Number(l.id)===Number(product.id);});
+ if(line)line.qty=Number(line.qty||1)+1;
+ else cart.push({id:Number(product.id),qty:1});
+ try{ localStorage.setItem("loka_cart",JSON.stringify(cart)); }catch(e){}
+ document.getElementById("addNote").innerHTML='اتضاف للسلة. <a href="/#cart">روح للسلة وكمّل الدفع</a>';
+}
+
+if(document.readyState==="loading"){
+ document.addEventListener("DOMContentLoaded",function(){ initPi().then(function(){ trackVisit(); load(); loginPi(); }); });
+}else{
+ initPi().then(function(){ trackVisit(); load(); loginPi(); });
+}
+</script>
+</body>
+</html>
