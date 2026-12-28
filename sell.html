@@ -170,7 +170,7 @@ async function loginPi() {
     if (piUser) return;
     button.disabled = false;
     button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn");
-    document.getElementById("status").innerHTML = '<div>'+escapeHTML(t("auth.openLink"))+'</div><div><a href="https://loka.pinet.com" translate="no">loka.pinet.com</a></div>';
+    document.getElementById("status").innerHTML = '<div>'+escapeHTML(t("auth.openLink"))+'</div><div><a href="https://'+escapeHTML(location.host)+'" translate="no">'+escapeHTML(location.host)+'</a></div>';
   }, 8000);
   try {
     const auth = await window.Pi.authenticate(["username", "payments"], (payment) => {
