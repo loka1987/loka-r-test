@@ -17,6 +17,9 @@ p.hint{color:var(--muted);font-size:14px;margin:0 0 20px}
 .card .label{color:var(--muted);font-size:14px;margin-bottom:8px}
 .card .value{color:var(--gold);font-size:30px;font-weight:bold}
 #status{color:var(--muted);font-size:14px;margin-top:14px;min-height:20px}
+.users{display:flex;flex-wrap:wrap;gap:8px}
+.users .u{background:var(--card);border:1px solid #382b4d;border-radius:999px;padding:8px 14px;font-size:14px;color:#d1c6df}
+.users .empty{color:var(--muted);font-size:14px}
 .nf{text-align:center;padding:70px 10px;color:var(--muted)}
 .nf h1{font-size:30px;color:#fff}
 .lang{background:#2a2040;color:var(--gold);font-size:13px;padding:9px 12px;border-radius:10px;white-space:nowrap}
@@ -29,6 +32,8 @@ p.hint{color:var(--muted);font-size:14px;margin:0 0 20px}
  <p class="hint">صفحة خاصة.</p>
  <div id="status">جارٍ التحقق...</div>
  <div class="grid" id="grid"></div>
+ <h2 style="font-size:18px;margin:26px 0 10px">اللي سجلوا دخول بـ Pi</h2>
+ <div id="users" class="users"></div>
 </div>
 
 <script>
@@ -36,6 +41,9 @@ p.hint{color:var(--muted);font-size:14px;margin:0 0 20px}
 
 /* ---- Loka language layer (Arabic default, English optional) ---- */
 const LOKA_EN = {
+ "اللي سجلوا دخول بـ Pi":"Pi sign-ins",
+ "مفيش حد سجل دخول لسه.":"Nobody has signed in yet.",
+ "بنسجل اسم مستخدم Pi بس عند تسجيل الدخول، ومفيش أي بيانات تانية.":"We only store your Pi username when you sign in — no other data.",
  "LOKA — سوق إلكتروني":"LOKA — Marketplace",
  "بيع أي حاجة":"Sell anything",
  "تسجيل الدخول بـ Pi":"Sign in with Pi",
@@ -295,6 +303,10 @@ async function start(){
   card("زوار النهارده", fmt(s.today_visitors))+
   card("إجمالي الزوار", fmt(s.total_visitors))+
   card("مستخدمين سجلوا بـ Pi", fmt(s.pi_users));
+ const list=Array.isArray(data.users)?data.users:[];
+ document.getElementById("users").innerHTML = list.length
+  ? list.map(function(u){ return '<span class="u">'+String(u.user_name||"—").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];})+'</span>'; }).join("")
+  : '<span class="empty">مفيش حد سجل دخول لسه.</span>';
  status.textContent="آخر تحديث: "+new Date().toLocaleString("ar-EG");
 }
 

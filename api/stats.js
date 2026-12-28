@@ -7,14 +7,6 @@ import { verifyUser } from './pi/approve.js';
 
 const P = process.env.SUPABASE_TABLE_PREFIX || '';
 
-const SUPABASE_SCHEMA = process.env.SUPABASE_SCHEMA || '';
-function dbHeaders(key, extra) {
-  const h = { apikey: key, Authorization: `Bearer ${key}` };
-  if (SUPABASE_SCHEMA) { h['Accept-Profile'] = SUPABASE_SCHEMA; h['Content-Profile'] = SUPABASE_SCHEMA; }
-  return Object.assign(h, extra || {});
-}
-
-
 function clean(value, max) {
   return String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, max);
 }
@@ -56,7 +48,7 @@ async function hit(req, res) {
   try {
     await fetch(`${env.url}/rest/v1/${P}visits`, {
       method: 'POST',
-      headers: dbHeaders(env.key, { 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
+      headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ visitor_id: visitorId, path }),
     });
   } catch (err) { /* counting must never break the page */ }
@@ -71,7 +63,7 @@ async function login(req, res) {
   try {
     await fetch(`${env.url}/rest/v1/${P}pi_logins?on_conflict=uid`, {
       method: 'POST',
-      headers: dbHeaders(env.key, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }),
+      headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({ uid: String(user.uid), user_name: user.username || null, last_seen: new Date().toISOString() }),
     });
   } catch (err) { /* never block the login flow */ }
@@ -80,7 +72,7 @@ async function login(req, res) {
 
 async function readSetting(env, key) {
   const r = await fetch(`${env.url}/rest/v1/${P}app_settings?select=value&key=eq.${encodeURIComponent(key)}&limit=1`, {
-    headers: dbHeaders(env.key),
+    headers: { apikey: env.key, Authorization: `Bearer ${env.key}` },
   });
   if (!r.ok) return '';
   const rows = await r.json();
@@ -91,7 +83,7 @@ async function summary(req, res) {
   const env = storeEnv();
   if (!env) return res.status(503).json({ error: 'store_not_configured' });
 
-  const headers = dbHeaders(env.key);
+  const headers = { apikey: env.key, Authorization: `Bearer ${env.key}` };
   try {
     // Layer 1: a signed-in Pi user whose username is on the allow list.
     const allowedRaw = await readSetting(env, 'stats_username');
@@ -128,8 +120,16 @@ async function summary(req, res) {
       return res.status(502).json({ error: 'stats_failed', detail });
     }
     const data = await rpc.json();
+
+    let users = [];
+    const listRes = await fetch(
+      `${env.url}/rest/v1/${P}pi_logins?select=user_name,first_seen,last_seen&order=last_seen.desc&limit=200`,
+      { headers }
+    );
+    if (listRes.ok) users = (await listRes.json()) || [];
+
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(200).json({ stats: data, day_start: dayStart });
+    return res.status(200).json({ stats: data, users, day_start: dayStart });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
