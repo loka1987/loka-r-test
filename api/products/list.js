@@ -1,13 +1,3 @@
-
-const P = process.env.SUPABASE_TABLE_PREFIX || '';
-
-const SUPABASE_SCHEMA = process.env.SUPABASE_SCHEMA || '';
-function dbHeaders(key, extra) {
-  const h = { apikey: key, Authorization: `Bearer ${key}` };
-  if (SUPABASE_SCHEMA) { h['Accept-Profile'] = SUPABASE_SCHEMA; h['Content-Profile'] = SUPABASE_SCHEMA; }
-  return Object.assign(h, extra || {});
-}
-
 // GET /api/products/list — public product list for the storefront, with ratings.
 // Reads only active products; the service key never reaches the browser.
 import { verifyUser } from '../pi/approve.js';
@@ -24,19 +14,39 @@ function money(n) {
   return Math.round(Number(n || 0) * 100) / 100;
 }
 
+async function loadTags(url, key, P) {
+  try {
+    const r = await fetch(`${url}/rest/v1/${P}tags?select=slug,value,name_ar,name_en,sort&order=sort.asc`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    });
+    if (!r.ok) return [];
+    const rows = (await r.json()) || [];
+    return rows.map((t) => ({
+      slug: t.slug,
+      value: t.value || t.slug,
+      name_ar: t.name_ar,
+      name_en: t.name_en,
+      sort: Number(t.sort) || 0,
+    }));
+  } catch (error) {
+    console.error('tags load:', error);
+    return [];
+  }
+}
+
 async function sellerOrders(req, res) {
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ code: 'method_not_allowed' });
   }
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
   if (!url || !key) {
-    return res.status(503).json({ error: 'store_not_configured' });
+    return res.status(503).json({ code: 'store_not_configured' });
   }
 
   const user = await verifyUser(bearerToken(req));
   if (!user) {
-    return res.status(401).json({ error: 'unauthorized' });
+    return res.status(401).json({ code: 'unauthorized' });
   }
 
   const P = process.env.SUPABASE_TABLE_PREFIX || '';
@@ -49,16 +59,16 @@ async function sellerOrders(req, res) {
     );
     if (!r.ok) {
       const detail = (await r.text().catch(() => '')).slice(0, 200);
-      return res.status(502).json({ error: 'orders_unavailable', detail });
+      return res.status(502).json({ code: 'orders_unavailable', detail });
     }
     const rows = (await r.json()) || [];
 
     const ids = [...new Set(rows.map((o) => Number(o.product_id)).filter((n) => Number.isFinite(n)))];
     const names = {};
     if (ids.length) {
-      const pr = await fetch(`${url}/rest/v1/${P}products?select=id,name&id=in.(${ids.join(',')})`, { headers });
+      const pr = await fetch(`${url}/rest/v1/${P}products?select=id,name,name_ar,name_en&id=in.(${ids.join(',')})`, { headers });
       if (pr.ok) {
-        for (const p of (await pr.json()) || []) names[Number(p.id)] = p.name;
+        for (const p of (await pr.json()) || []) names[Number(p.id)] = { ar: p.name_ar || p.name || null, en: p.name_en || p.name || null, raw: p.name || null };
       }
     }
 
@@ -70,7 +80,9 @@ async function sellerOrders(req, res) {
         id: o.id,
         payment_id: o.payment_id,
         product_id: Number(o.product_id),
-        product_name: names[Number(o.product_id)] || null,
+        product_name: names[Number(o.product_id)] ? (names[Number(o.product_id)].raw || names[Number(o.product_id)].ar) : null,
+        product_name_ar: names[Number(o.product_id)] ? names[Number(o.product_id)].ar : null,
+        product_name_en: names[Number(o.product_id)] ? names[Number(o.product_id)].en : null,
         buyer: o.buyer_name || null,
         quantity: Number(o.quantity) || 1,
         amount,
@@ -90,7 +102,8 @@ async function sellerOrders(req, res) {
       orders,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('handler failed:', err);
+    return res.status(500).json({ code: 'server_error' });
   }
 }
 
@@ -99,21 +112,21 @@ export default async function handler(req, res) {
     return sellerOrders(req, res);
   }
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ code: 'method_not_allowed' });
   }
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
   if (!url || !key) {
-    return res.status(503).json({ error: 'store_not_configured' });
+    return res.status(503).json({ code: 'store_not_configured' });
   }
-  const headers = dbHeaders(key);
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
   try {
     const r = await fetch(
-      `${url}/rest/v1/${P}products?select=id,seller_name,name,description,details,price,category,image_url,created_at&status=eq.active&order=created_at.desc&limit=200`,
+      `${url}/rest/v1/products?select=id,seller_name,name,name_ar,name_en,description,description_ar,description_en,details,details_ar,details_en,price,category,image_url,status,created_at&status=eq.active&order=created_at.desc&limit=200`,
       { headers }
     );
     if (!r.ok) {
-      return res.status(502).json({ error: 'store_unavailable' });
+      return res.status(502).json({ code: 'store_unavailable' });
     }
     const rows = (await r.json()) || [];
     const ids = rows.map((p) => Number(p.id)).filter((n) => Number.isFinite(n));
@@ -121,7 +134,7 @@ export default async function handler(req, res) {
     const ratings = {};
     if (ids.length) {
       const rr = await fetch(
-        `${url}/rest/v1/${P}product_reviews?select=product_id,stars&status=eq.active&product_id=in.(${ids.join(',')})&limit=2000`,
+        `${url}/rest/v1/product_reviews?select=product_id,stars&status=eq.active&product_id=in.(${ids.join(',')})&limit=2000`,
         { headers }
       );
       if (rr.ok) {
@@ -144,9 +157,11 @@ export default async function handler(req, res) {
       };
     });
 
+    const tags = await loadTags(url, key, P);
+
     res.setHeader('Cache-Control', 'public, max-age=20, s-maxage=30');
-    return res.status(200).json({ products });
+    return res.status(200).json({ products, tags });
   } catch (err) {
-    return res.status(502).json({ error: 'store_unavailable' });
+    return res.status(502).json({ code: 'store_unavailable' });
   }
 }

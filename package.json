@@ -1,0 +1,9 @@
+{
+  "name": "loka",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "build": "node scripts/check-i18n.mjs"
+  }
+}

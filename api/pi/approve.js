@@ -67,23 +67,23 @@ async function alreadyBoughtLuck(user, metadata) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ code: 'method_not_allowed' });
   }
 
   const KEY = serverKey();
   if (!KEY) {
-    return res.status(500).json({ error: 'PI_SECRET_KEY is not configured' });
+    return res.status(500).json({ code: 'server_misconfigured' });
   }
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const { paymentId } = body;
   if (!paymentId) {
-    return res.status(400).json({ error: 'Missing paymentId' });
+    return res.status(400).json({ code: 'missing_payment_id' });
   }
 
   const user = await verifyUser(bearerToken(req));
   if (!user) {
-    return res.status(401).json({ error: 'unauthorized' });
+    return res.status(401).json({ code: 'unauthorized' });
   }
 
   try {
@@ -92,15 +92,15 @@ export default async function handler(req, res) {
     });
     if (!paymentRes.ok) {
       const error = await paymentRes.json().catch(() => ({ message: 'Pi API error' }));
-      return res.status(paymentRes.status).json({ error });
+      return res.status(paymentRes.status).json({ code: 'pi_api_error' });
     }
     const payment = await paymentRes.json();
     if (payment && payment.user_uid && payment.user_uid !== user.uid) {
-      return res.status(403).json({ error: 'forbidden' });
+      return res.status(403).json({ code: 'forbidden' });
     }
 
     if (await alreadyBoughtLuck(user, payment && payment.metadata)) {
-      return res.status(409).json({ error: 'already_bought' });
+      return res.status(409).json({ code: 'already_bought' });
     }
 
     const response = await fetch(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/approve`, {
@@ -115,8 +115,9 @@ export default async function handler(req, res) {
       return res.status(200).json({ approved: true });
     }
     const error = await response.json().catch(() => ({ message: 'Pi API error' }));
-    return res.status(response.status).json({ error });
+    return res.status(response.status).json({ code: 'pi_api_error' });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('handler failed:', err);
+    return res.status(500).json({ code: 'server_error' });
   }
 }

@@ -46,7 +46,7 @@ async function hit(req, res) {
   const path = clean(body.path, 120) || '/';
   if (!visitorId || visitorId.length < 6) return res.status(204).end();
   try {
-    await fetch(`${env.url}/rest/v1/${P}visits`, {
+    await fetch(`${env.url}/rest/v1/visits`, {
       method: 'POST',
       headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ visitor_id: visitorId, path }),
@@ -59,9 +59,9 @@ async function login(req, res) {
   const env = storeEnv();
   if (!env) return res.status(204).end();
   const user = await verifyUser(bearerToken(req));
-  if (!user) return res.status(401).json({ error: 'unauthorized' });
+  if (!user) return res.status(401).json({ code: 'unauthorized' });
   try {
-    await fetch(`${env.url}/rest/v1/${P}pi_logins?on_conflict=uid`, {
+    await fetch(`${env.url}/rest/v1/pi_logins?on_conflict=uid`, {
       method: 'POST',
       headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({ uid: String(user.uid), user_name: user.username || null, last_seen: new Date().toISOString() }),
@@ -71,7 +71,7 @@ async function login(req, res) {
 }
 
 async function readSetting(env, key) {
-  const r = await fetch(`${env.url}/rest/v1/${P}app_settings?select=value&key=eq.${encodeURIComponent(key)}&limit=1`, {
+  const r = await fetch(`${env.url}/rest/v1/app_settings?select=value&key=eq.${encodeURIComponent(key)}&limit=1`, {
     headers: { apikey: env.key, Authorization: `Bearer ${env.key}` },
   });
   if (!r.ok) return '';
@@ -81,7 +81,7 @@ async function readSetting(env, key) {
 
 async function summary(req, res) {
   const env = storeEnv();
-  if (!env) return res.status(503).json({ error: 'store_not_configured' });
+  if (!env) return res.status(503).json({ code: 'store_not_configured' });
 
   const headers = { apikey: env.key, Authorization: `Bearer ${env.key}` };
   try {
@@ -106,18 +106,18 @@ async function summary(req, res) {
     }
 
     if (!allowedByUser && !allowedByToken) {
-      return res.status(404).json({ error: 'not_found' });
+      return res.status(404).json({ code: 'not_found' });
     }
 
     const dayStart = cairoDayStart();
-    const rpc = await fetch(`${env.url}/rest/v1/rpc/${P}stats_summary`, {
+    const rpc = await fetch(`${env.url}/rest/v1/rpc/stats_summary`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ day_start: dayStart }),
     });
     if (!rpc.ok) {
       const detail = (await rpc.text().catch(() => '')).slice(0, 300);
-      return res.status(502).json({ error: 'stats_failed', detail });
+      return res.status(502).json({ code: 'stats_failed', detail });
     }
     const data = await rpc.json();
 
@@ -131,7 +131,8 @@ async function summary(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json({ stats: data, users, day_start: dayStart });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('handler failed:', err);
+    return res.status(500).json({ code: 'server_error' });
   }
 }
 
@@ -140,5 +141,5 @@ export default async function handler(req, res) {
   if (op === 'hit') return hit(req, res);
   if (op === 'login') return login(req, res);
   if (op === 'summary') return summary(req, res);
-  return res.status(400).json({ error: 'unknown_op' });
+  return res.status(400).json({ code: 'unknown_op' });
 }

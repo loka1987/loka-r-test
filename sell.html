@@ -3,10 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>بيع منتج — LOKA Testnet</title>
-<meta name="description" content="اعرض منتجك أو خدمتك على LOKA وبيعها بعملة Pi.">
+<script>(function(){var l="ar";try{l=localStorage.getItem("loka_lang")==="en"?"en":"ar"}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";})();</script>
+<title data-i18n="page.sell.title">LOKA</title>
+<meta name="description" content="List your product or service on LOKA and sell it for Pi.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2354218a'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23f5bd45'>L</text></svg>">
 <script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+<script>window.LOKA_TESTNET=true;</script>
+<script src="/i18n.js"></script>
 <style>
 :root{--gold:#f5bd45;--purple:#54218a;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
 *{box-sizing:border-box}
@@ -36,263 +39,54 @@ textarea{min-height:90px;resize:vertical}
 footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-top:1px solid #38294d;margin-top:30px}
 .lang{background:#2a2040;color:var(--gold);font-size:13px;padding:9px 12px;border-radius:10px;white-space:nowrap}
 </style>
-<style>.testnet-badge{position:fixed;bottom:10px;left:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
+<style>.testnet-badge{position:fixed;bottom:10px;inset-inline-start:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
 </head>
+
 <body>
-<div class="testnet-badge">بيئة تجريبية — Testnet</div>
+<div class="testnet-badge" data-i18n="testnet.badge"></div>
 <header>
- <a class="logo" href="/">LOKA</a>
+ <a class="logo" href="/" translate="no">LOKA</a>
  <div class="header-actions">
-  <button id="langToggle" class="lang" onclick="lokaToggle()">English</button>
-  <button class="login" id="loginButton" data-i18n-skip onclick="loginPi()">تسجيل الدخول بـ Pi</button>
+  <button id="langToggle" class="lang" onclick="lokaToggle()" data-i18n="lang.switch"></button>
+  <button class="login" id="loginButton" data-i18n-skip onclick="loginPi()" data-i18n="nav.signIn"></button>
  </div>
 </header>
 <main>
- <h1>بيع منتج</h1>
- <p class="hint">اعرض منتجك أو خدمتك. المنتج بيظهر في المتجر على طول، وبيتراجع يوميًا.</p>
+ <h1 data-i18n="sell.title"></h1>
+ <p class="hint" data-i18n="sell.hint"></p>
  <form id="sellForm" onsubmit="submitProduct(event)">
-  <label for="name">اسم المنتج</label>
-  <input id="name" maxlength="80" required placeholder="مثال: تصميم شعار">
-  <label for="description">الوصف</label>
-  <textarea id="description" maxlength="800" required placeholder="اكتب اللي المشتري بياخده بالظبط، وليه يشتريه منك"></textarea>
-  <label for="details">تفاصيل (اختياري)</label>
-  <input id="details" maxlength="200" placeholder="مثال: المقاس، الصيغة، مدة التسليم">
-  <label for="delivery">التسليم (اختياري)</label>
-  <textarea id="delivery" maxlength="1000" placeholder="لينك أو كود أو محتوى — المشتري بيشوفه بعد الدفع بس"></textarea>
-  <label for="price">السعر بالـPi</label>
-  <input id="price" type="number" min="0.01" max="1000" step="0.01" required placeholder="1">
-  <label for="category">القسم</label>
-  <select id="category">
-   <option value="Digital">منتجات رقمية</option>
-   <option value="Services">خدمات</option>
-   <option value="Design">تصميم</option>
-   <option value="Other">أخرى</option>
-  </select>
-  <label for="image">صورة المنتج (مطلوبة)</label>
+  <label for="name" data-i18n="sell.name"></label>
+  <input id="name" maxlength="80" required data-i18n-ph="sell.phName">
+  <label for="description" data-i18n="sell.description"></label>
+  <textarea id="description" maxlength="800" required data-i18n-ph="sell.phDescription"></textarea>
+  <label for="details" data-i18n="sell.details"></label>
+  <input id="details" maxlength="200" data-i18n-ph="sell.phDetails">
+  <label for="delivery" data-i18n="sell.delivery"></label>
+  <textarea id="delivery" maxlength="1000" data-i18n-ph="sell.phDelivery"></textarea>
+  <label for="price" data-i18n="sell.price"></label>
+  <input id="price" type="number" min="0.01" max="1000" step="0.01" required placeholder="1" dir="ltr">
+  <label for="category" data-i18n="sell.category"></label>
+  <select id="category"></select>
+  <label for="image" data-i18n="sell.image"></label>
   <input id="image" type="file" accept="image/png,image/jpeg,image/webp" required>
-  <img id="preview" alt="معاينة الصورة">
-  <button class="submit" id="submitButton" type="submit" disabled>انشر المنتج</button>
-  <div id="status" role="status" aria-live="polite">افتح الصفحة من جوه Pi Browser عشان تسجل الدخول.</div>
+  <img id="preview" data-i18n-aria="sell.imagePreview">
+  <button class="submit" id="submitButton" type="submit" disabled data-i18n="sell.publish"></button>
+  <div id="status" role="status" aria-live="polite"></div>
  </form>
 </main>
-<footer><div class="logo">LOKA</div><p>LOKA — سوق إلكتروني</p><p class="privacy">بنسجل اسم مستخدم Pi بس عند تسجيل الدخول، ومفيش أي بيانات تانية.</p></footer>
+<footer><div class="logo" translate="no">LOKA</div><p data-i18n="footer.tagline"></p><p class="privacy" data-i18n="footer.privacy"></p></footer>
+
 <script>
 "use strict";
 
-/* ---- Loka language layer (Arabic default, English optional) ---- */
-const LOKA_EN = {
- "اللي سجلوا دخول بـ Pi":"Pi sign-ins",
- "مفيش حد سجل دخول لسه.":"Nobody has signed in yet.",
- "بنسجل اسم مستخدم Pi بس عند تسجيل الدخول، ومفيش أي بيانات تانية.":"We only store your Pi username when you sign in — no other data.",
- "LOKA — سوق إلكتروني":"LOKA — Marketplace",
- "بيع أي حاجة":"Sell anything",
- "تسجيل الدخول بـ Pi":"Sign in with Pi",
- "مفيش تقييمات لسه":"No ratings yet",
- "قيّم التطبيق":"Rate the app",
- "عدّل تقييمك":"Edit your rating",
- "مرحباً بك في":"Welcome to",
- "سوقك الإلكتروني لاكتشاف المنتجات والخدمات والفرص.":"Your marketplace for products, services and opportunities.",
- "اكتشف السوق":"Explore the market",
- "تصفح الأقسام":"Browse categories",
- "الكل":"All",
- "منتجات رقمية":"Digital",
- "خدمات":"Services",
- "تصميم":"Design",
- "أخرى":"Other",
- "المنتجات المتاحة":"Available products",
- "🛒 سلة المشتريات":"🛒 Cart",
- "السلة فارغة":"Your cart is empty",
- "السلة فارغة.":"Your cart is empty.",
- "الإجمالي:":"Total:",
- "الأسعار بالـPi وبتتحدّث مع سعر السوق.":"Prices are in Pi and follow the market rate.",
- "السعر بالـPi وبيتحدّث مع سعر السوق.":"The price is in Pi and follows the market rate.",
- "الدفع باستخدام Pi":"Pay with Pi",
- "افتح التطبيق من Pi Browser لتسجيل الدخول.":"Open the app inside Pi Browser to sign in.",
- "تم الدفع بنجاح":"Payment complete",
- "تم":"Done",
- "تقييمك بيظهر على طول. التعليقات المسيئة بتتشال بعد المراجعة.":"Your rating appears right away. Abusive comments are removed after review.",
- "أرسل التقييم":"Send rating",
- "إلغاء":"Cancel",
- "ابحث عن منتج...":"Search products...",
- "تعليقك (اختياري)":"Your comment (optional)",
- "تقييم واحد":"1 review",
- "تقييم":"reviews",
- "سجّل الدخول بـ Pi الأول عشان تعرض حاجتك للبيع.":"Sign in with Pi first so you can list your item.",
- "سجّل الدخول بـ Pi الأول عشان تقيّم التطبيق.":"Sign in with Pi first to rate the app.",
- "سجّل الدخول بـ Pi الأول.":"Sign in with Pi first.",
- "اختار من ١ لـ٥ نجوم.":"Pick 1 to 5 stars.",
- "جارٍ الإرسال...":"Sending...",
- "التعليق فيه كلام مش مسموح، عدّله وجرّب تاني.":"That comment is not allowed. Edit it and try again.",
- "فشل إرسال التقييم":"Could not send the rating",
- "افتح LOKA داخل Pi Browser لاستخدام خدمات Pi.":"Open LOKA inside Pi Browser to use Pi services.",
- "تم تجهيز Pi SDK.":"Pi SDK is ready.",
- "تعذر تشغيل Pi SDK:":"Could not start Pi SDK:",
- "مفيش منتجات في القسم ده.":"No products in this category.",
- "جارٍ تحميل المنتجات...":"Loading products...",
- "تمت إضافة المنتج إلى السلة.":"Added to cart.",
- "افتح LOKA داخل Pi Browser أولاً.":"Open LOKA inside Pi Browser first.",
- "جارٍ تسجيل الدخول...":"Signing in...",
- "بيانات تسجيل الدخول غير مكتملة.":"Sign-in details are incomplete.",
- "مرحباً":"Hello",
- "تم تسجيل الدخول بحساب Pi بنجاح.":"Signed in with Pi.",
- "فشل تسجيل الدخول:":"Sign-in failed:",
- "يوجد دفع سابق غير مكتمل، هيتم مراجعته بعد تسجيل الدخول.":"There is an unfinished payment; it will be checked after sign-in.",
- "تمت مراجعة الدفع السابق.":"The earlier payment was checked.",
- "الدفع السابق محتاج مراجعة.":"The earlier payment needs review.",
- "تعذرت مراجعة الدفع السابق:":"Could not check the earlier payment:",
- "سجّل الدخول باستخدام Pi أولاً.":"Sign in with Pi first.",
- "خطأ من السيرفر":"Server error",
- "فشل طلب السيرفر":"The server request failed",
- "Pi SDK غير جاهز. افتح التطبيق داخل Pi Browser.":"Pi SDK is not ready. Open the app inside Pi Browser.",
- "قيمة الدفع غير صحيحة.":"Invalid payment amount.",
- "جارٍ تجهيز الدفع...":"Preparing payment...",
- "جارٍ اعتماد عملية الدفع...":"Approving the payment...",
- "تم اعتماد الدفع. أكّد العملية في محفظة Pi.":"Payment approved. Confirm it in your Pi wallet.",
- "فشل اعتماد الدفع من السيرفر:":"The server could not approve the payment:",
- ". لا تبدأ عملية دفع أخرى قبل مراجعة العملية الحالية.":". Do not start another payment before this one is reviewed.",
- "لم ينجح اعتماد العملية. لا يمكن تأكيدها من التطبيق.":"The payment was not approved, so it cannot be confirmed from the app.",
- "جارٍ تأكيد العملية...":"Confirming the payment...",
- "السيرفر لم يؤكد اكتمال الدفع.":"The server did not confirm the payment.",
- "تم تأكيد الدفع بنجاح.":"Payment confirmed.",
- "تعذر تأكيد الدفع على السيرفر:":"Could not confirm the payment on the server:",
- ". احتفظ ببيانات العملية ولا تكرر الدفع.":". Keep the payment details and do not pay again.",
- "تم إلغاء عملية الدفع.":"The payment was cancelled.",
- "حدث خطأ في الدفع:":"Payment error:",
- "تعذر بدء الدفع:":"Could not start the payment:",
- "منتج — LOKA":"Product — LOKA",
- "الرئيسية":"Home",
- "جارٍ تحميل المنتج...":"Loading the product...",
- "تجربتك مع المنتج (اختياري)":"Your experience with the product (optional)",
- "تفاصيل المنتج وتقييمات المشترين على LOKA.":"Product details and buyer reviews on LOKA.",
- "مستخدم":"User",
- "قيّم المنتج":"Rate this product",
- "البايع:":"Seller:",
- "التقييم للمشترين بس.":"Only buyers can rate.",
- "التقييم للمشترين بس. بعد ما تشتري المنتج هتقدر تقيّمه.":"Only buyers can rate. After you buy this product you can rate it.",
- "سجّل الدخول بـ Pi عشان تقيّم المنتج.":"Sign in with Pi to rate this product.",
- "المنتج غير موجود.":"Product not found.",
- "ارجع للسوق":"Back to the market",
- "تعذر تحميل المنتج. جرّب تاني.":"Could not load the product. Try again.",
- "مفيش تقييمات لسه. أول تقييم يبقى من مشتري.":"No ratings yet. The first one comes from a buyer.",
- "مفيش تقييمات":"No ratings",
- "أضف للسلة":"Add to cart",
- "تقييمات المشترين (":"Buyer reviews (",
- "اتضاف للسلة.":"Added to cart.",
- "روح للسلة وكمّل الدفع":"Go to the cart and pay",
- "بيع منتج — LOKA":"Sell a product — LOKA",
- "المتجر":"Store",
- "بيع منتج":"Sell a product",
- "اعرض منتجك أو خدمتك. المنتج بيظهر في المتجر على طول، وبيتراجع يوميًا.":"List your product or service. It appears in the store right away and is reviewed daily.",
- "اسم المنتج":"Product name",
- "الوصف":"Description",
- "تفاصيل (اختياري)":"Details (optional)",
- "التسليم (اختياري)":"Delivery (optional)",
- "لينك أو كود أو محتوى — المشتري بيشوفه بعد الدفع بس":"A link, a code or the content — the buyer sees it after paying",
- "السعر بالـPi":"Price in Pi",
- "القسم":"Category",
- "صورة المنتج (مطلوبة)":"Product image (required)",
- "انشر المنتج":"Publish the product",
- "افتح الصفحة من جوه Pi Browser عشان تسجل الدخول.":"Open this page inside Pi Browser to sign in.",
- "مثال: تصميم شعار":"Example: logo design",
- "اكتب اللي المشتري بياخده بالظبط، وليه يشتريه منك":"Describe exactly what the buyer gets, and why they should buy from you",
- "مثال: المقاس، الصيغة، مدة التسليم":"Example: size, format, delivery time",
- "اعرض منتجك أو خدمتك على LOKA وبيعها بعملة Pi.":"List your product or service on LOKA and sell it for Pi.",
- "معاينة الصورة":"Image preview",
- "تم تسجيل الدخول. اكتب بيانات المنتج وانشره.":"Signed in. Fill in the product details and publish.",
- "تعذر قراءة الصورة.":"Could not read the image.",
- "الصورة مش مقروءة.":"The image is not readable.",
- "اسم المنتج لازم يكون بين ٣ و٨٠ حرف.":"The product name must be 3 to 80 characters.",
- "الوصف لازم يكون بين ٢٠ و٨٠٠ حرف.":"The description must be 20 to 800 characters.",
- "التفاصيل طويلة، خليها أقل من ٢٠٠ حرف.":"The details are too long. Keep them under 200 characters.",
- "لازم ترفع صورة للمنتج.":"You must upload a product image.",
- "اختار قسم صحيح.":"Pick a valid category.",
- "السعر لازم يكون بين 0.01 و1000 Pi.":"The price must be between 0.01 and 1000 Pi.",
- "المحتوى ده مش مسموح في المتجر.":"This content is not allowed in the store.",
- "عندك منتج بنفس الاسم بالفعل.":"You already have a product with this name.",
- "صيغة الصورة مش مدعومة. استخدم PNG أو JPG أو WebP.":"Unsupported image format. Use PNG, JPG or WebP.",
- "الصورة كبيرة. جرّب صورة أصغر.":"The image is too large. Try a smaller one.",
- "تعذر رفع الصورة، جرّب تاني.":"Could not upload the image. Try again.",
- "المتجر مش متظبط على السيرفر.":"The store is not configured on the server.",
- "سجّل الدخول من جديد.":"Sign in again.",
- "حصل خطأ، جرّب تاني.":"Something went wrong. Try again.",
- "جارٍ نشر المنتج...":"Publishing the product...",
- "تم نشر المنتج. هيظهر في المتجر.":"Product published. It is now in the store.",
- "أرقام Loka":"Loka numbers",
- "صفحة خاصة.":"Private page.",
- "جارٍ التحقق...":"Checking...",
- "غير موجود":"Not found",
- "زوار النهارده":"Visitors today",
- "إجمالي الزوار":"Total visitors",
- "مستخدمين سجلوا بـ Pi":"Pi sign-ins",
- "آخر تحديث:":"Last updated:",
- "الصفحة غير موجودة":"Page not found",
- "مفيش حاجة هنا.":"Nothing here.",
- "بيئة تجريبية — Testnet":"Testnet environment"
-};
-
-const LOKA_RULES = [
- [/^(\d+) تقييم$/, "$1 reviews"],
- [/^(\d+) زائر$/, "$1 visitors"]
-];
-
-let LOKA_LANG = (function(){ try { return localStorage.getItem("loka_lang") === "en" ? "en" : "ar"; } catch(e){ return "ar"; } })();
-let LOKA_BUSY = false;
-const LOKA_ORIG = new WeakMap();
-
-function lokaNodeText(node){
- if(node.parentElement && node.parentElement.closest && node.parentElement.closest("[data-i18n-skip]")) return;
- const orig = LOKA_ORIG.has(node) ? LOKA_ORIG.get(node) : node.nodeValue;
- if(!LOKA_ORIG.has(node)) LOKA_ORIG.set(node, node.nodeValue);
- if(LOKA_LANG !== "en"){ if(node.nodeValue !== orig) node.nodeValue = orig; return; }
- const key = orig.trim();
- if(!key) return;
- let out = LOKA_EN[key];
- if(!out){ for(const [re,rep] of LOKA_RULES){ if(re.test(key)){ out = key.replace(re, rep); break; } } }
- if(out){ const next = orig.replace(key, out); if(node.nodeValue !== next) node.nodeValue = next; }
+/* Language lives in i18n.js. Keys only here. */
+function lokaToggle(){ Loka.toggleLang(); }
+function refreshLoginButton(){
+ const b=document.getElementById("loginButton");
+ if(!b||b.dataset.state==="user") return;
+ b.textContent=t("nav.signIn");
 }
-
-function lokaApply(){
- if(!document.body) return;
- LOKA_BUSY = true;
- document.documentElement.lang = LOKA_LANG;
- document.documentElement.dir = LOKA_LANG === "ar" ? "rtl" : "ltr";
- const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
- const nodes = [];
- while(walker.nextNode()) nodes.push(walker.currentNode);
- nodes.forEach(lokaNodeText);
- document.querySelectorAll("[placeholder]").forEach(function(el){
-  if(!el.dataset.phOrig) el.dataset.phOrig = el.getAttribute("placeholder") || "";
-  const orig = el.dataset.phOrig;
-  el.setAttribute("placeholder", LOKA_LANG === "en" ? (LOKA_EN[orig.trim()] || orig) : orig);
- });
- if(document.title && !document.body.dataset.titleOrig) document.body.dataset.titleOrig = document.title;
- const tOrig = document.body.dataset.titleOrig;
- if(tOrig) document.title = LOKA_LANG === "en" ? (LOKA_EN[tOrig.trim()] || tOrig) : tOrig;
- const btn = document.getElementById("langToggle");
- if(btn) btn.textContent = LOKA_LANG === "ar" ? "English" : "عربي";
- const lb = document.getElementById("loginButton");
- if(lb && lb.dataset.state !== "user" && !lb.disabled) lb.textContent = LOKA_LANG === "en" ? "Sign in with Pi" : "تسجيل الدخول بـ Pi";
- LOKA_BUSY = false;
-}
-
-function lokaToggle(){
- LOKA_LANG = LOKA_LANG === "ar" ? "en" : "ar";
- try { localStorage.setItem("loka_lang", LOKA_LANG); } catch(e){}
- lokaApply();
-}
-
-document.addEventListener("DOMContentLoaded", function(){
- lokaApply();
- if(window.MutationObserver){
-  let tmr = null;
-  new MutationObserver(function(){
-   if(LOKA_BUSY || LOKA_LANG !== "en") return;
-   clearTimeout(tmr);
-   tmr = setTimeout(function(){ lokaApply(); }, 80);
-  }).observe(document.body, { childList: true, subtree: true, characterData: true });
- }
-});
-
+window.LokaPage={ onLang:function(){ refreshLoginButton(); renderCategories(); } };
 
 function trackVisit(){
  try{
@@ -323,6 +117,31 @@ let piAccessToken = null;
 let piSdkReady = false;
 let imageData = null;
 
+let tags=[];
+function renderCategories(){
+ const sel=document.getElementById("category");
+ if(!sel) return;
+ const current=sel.value;
+ const list=(tags||[]).filter(function(tg){return tg.slug&&tg.slug!=="all"&&tg.slug!=="luck";});
+ if(!list.length) return;
+ sel.innerHTML=list.map(function(tg){
+  const label=Loka.lang==="en"?(tg.name_en||t("tag."+tg.slug)):(tg.name_ar||t("tag."+tg.slug));
+  const value=tg.value||tg.slug;
+  return '<option value="'+escapeHTML(value)+'">'+escapeHTML(label)+'</option>';
+ }).join("");
+ if(current) sel.value=current;
+}
+function loadTags(){
+ fetch("/api/products/list").then(function(r){return r.json();}).then(function(data){
+  tags=Array.isArray(data&&data.tags)?data.tags:[];
+  renderCategories();
+ }).catch(function(error){ console.error("Tags load:",error); });
+}
+
+function escapeHTML(value){
+ return String(value==null?"":value).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});
+}
+
 function setStatus(message, cls) {
   const el = document.getElementById("status");
   el.textContent = message;
@@ -331,14 +150,14 @@ function setStatus(message, cls) {
 
 function initPi() {
   if (!window.Pi) {
-    setStatus("افتح الصفحة من جوه Pi Browser عشان تسجل الدخول.");
+    setStatus(t("sell.needBrowser"));
     return;
   }
   window.Pi.init({ version: "2.0", sandbox: PI_SANDBOX }).then(() => {
     piSdkReady = true;
     loginPi();
   }).catch((error) => {
-    setStatus("تعذر تشغيل Pi SDK: " + error.message, "err");
+    console.error("Pi SDK:",error); setStatus(t("error.generic"), "err");
   });
 }
 
@@ -346,39 +165,39 @@ async function loginPi() {
   if (piUser || !piSdkReady) return;
   const button = document.getElementById("loginButton");
   button.disabled = true;
-  button.textContent=LOKA_LANG==="en"?"Signing in...":"جارٍ تسجيل الدخول...";
+  button.textContent=t("nav.signingIn");
   const timer = setTimeout(() => {
     if (piUser) return;
     button.disabled = false;
-    button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=(LOKA_LANG==="en"?"Sign in with Pi":"تسجيل الدخول بـ Pi");
-    document.getElementById("status").innerHTML = '<div>'+(LOKA_LANG==="en"?"Open this link inside Pi Browser":"افتح اللينك من جوه Pi Browser")+'</div><div><a href="https://loka.pinet.com">loka.pinet.com</a></div>';
+    button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn");
+    document.getElementById("status").innerHTML = '<div>'+escapeHTML(t("auth.openLink"))+'</div><div><a href="https://loka.pinet.com" translate="no">loka.pinet.com</a></div>';
   }, 8000);
   try {
     const auth = await window.Pi.authenticate(["username", "payments"], (payment) => {
       console.warn("Incomplete Pi payment:", payment);
     });
     clearTimeout(timer);
-    if (!auth || !auth.user || !auth.accessToken) throw new Error("بيانات تسجيل الدخول غير مكتملة.");
+    if (!auth || !auth.user || !auth.accessToken) throw new Error(t("auth.incomplete"));
     piUser = auth.user;
     piAccessToken = auth.accessToken;
     button.dataset.state="user";button.textContent=piUser.username;button.setAttribute("dir","ltr");button.title="Pi: "+piUser.username;
     document.getElementById("submitButton").disabled = false;
-    setStatus("تم تسجيل الدخول. اكتب بيانات المنتج وانشره.", "ok");
+    setStatus(t("sell.signedIn"), "ok");
   } catch (error) {
     clearTimeout(timer);
     button.disabled = false;
-    button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=(LOKA_LANG==="en"?"Sign in with Pi":"تسجيل الدخول بـ Pi");
-    setStatus("فشل تسجيل الدخول: " + error.message, "err");
+    button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn");
+    setStatus(t("auth.failed",{msg:error.message}), "err");
   }
 }
 
 function resizeImage(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("تعذر قراءة الصورة."));
+    reader.onerror = () => reject(new Error(t("sell.imageReadError")));
     reader.onload = () => {
       const img = new Image();
-      img.onerror = () => reject(new Error("الصورة مش مقروءة."));
+      img.onerror = () => reject(new Error(t("sell.imageBad")));
       img.onload = () => {
         const max = 1000;
         const scale = Math.min(1, max / Math.max(img.width, img.height));
@@ -413,32 +232,16 @@ document.getElementById("image").addEventListener("change", async (event) => {
   }
 });
 
-const ERRORS = {
-  invalid_name: "اسم المنتج لازم يكون بين ٣ و٨٠ حرف.",
-  invalid_description: "الوصف لازم يكون بين ٢٠ و٨٠٠ حرف.",
-  invalid_details: "التفاصيل طويلة، خليها أقل من ٢٠٠ حرف.",
-  image_required: "لازم ترفع صورة للمنتج.",
-  invalid_category: "اختار قسم صحيح.",
-  invalid_price: "السعر لازم يكون بين 0.01 و1000 Pi.",
-  blocked_content: "المحتوى ده مش مسموح في المتجر.",
-  duplicate_product: "عندك منتج بنفس الاسم بالفعل.",
-  invalid_image: "صيغة الصورة مش مدعومة. استخدم PNG أو JPG أو WebP.",
-  image_too_large: "الصورة كبيرة. جرّب صورة أصغر.",
-  image_upload_failed: "تعذر رفع الصورة، جرّب تاني.",
-  store_not_configured: "المتجر مش متظبط على السيرفر.",
-  unauthorized: "سجّل الدخول من جديد.",
-  default: "حصل خطأ، جرّب تاني."
-};
 
 async function submitProduct(event) {
   event.preventDefault();
   if (!piAccessToken) {
-    setStatus("سجّل الدخول بـ Pi الأول.", "err");
+    setStatus(t("auth.need"), "err");
     return;
   }
   const button = document.getElementById("submitButton");
   button.disabled = true;
-  setStatus("جارٍ نشر المنتج...");
+  setStatus(t("sell.publishing"));
   const payload = {
     name: document.getElementById("name").value,
     description: document.getElementById("description").value,
@@ -456,9 +259,9 @@ async function submitProduct(event) {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      throw new Error(ERRORS[data.error] || ERRORS.default);
+      throw new Error(Loka.errorText(data.code||data.error));
     }
-    setStatus("تم نشر المنتج. هيظهر في المتجر.", "ok");
+    setStatus(t("sell.published"), "ok");
     document.getElementById("sellForm").reset();
     imageData = null;
     document.getElementById("preview").style.display = "none";

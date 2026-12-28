@@ -1,19 +1,10 @@
+/* i18n-allow-arabic: product screening list — data, not UI text. */
 // POST /api/products/create — a Pioneer lists a product.
 // Identity comes from GET /v2/me with the caller's Pi access token (never the body).
 // Moderation is after publication: the product goes live immediately, and an
 // automatic filter rejects abusive / political / religious / duplicate listings.
 
 import { verifyUser } from '../pi/approve.js';
-
-const P = process.env.SUPABASE_TABLE_PREFIX || '';
-
-const SUPABASE_SCHEMA = process.env.SUPABASE_SCHEMA || '';
-function dbHeaders(key, extra) {
-  const h = { apikey: key, Authorization: `Bearer ${key}` };
-  if (SUPABASE_SCHEMA) { h['Accept-Profile'] = SUPABASE_SCHEMA; h['Content-Profile'] = SUPABASE_SCHEMA; }
-  return Object.assign(h, extra || {});
-}
-
 
 const CATEGORIES = ['Digital', 'Services', 'Design', 'Other'];
 const MAX_IMAGE_BYTES = 400 * 1024;
@@ -43,18 +34,18 @@ function blocked(text) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ code: 'method_not_allowed' });
   }
 
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
   if (!url || !key) {
-    return res.status(503).json({ error: 'store_not_configured' });
+    return res.status(503).json({ code: 'store_not_configured' });
   }
 
   const user = await verifyUser(bearerToken(req));
   if (!user) {
-    return res.status(401).json({ error: 'unauthorized' });
+    return res.status(401).json({ code: 'unauthorized' });
   }
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
@@ -66,44 +57,44 @@ export default async function handler(req, res) {
   const image = typeof body.image === 'string' ? body.image : '';
   const delivery = clean(body.delivery).slice(0, 1000);
 
-  if (name.length < 3 || name.length > 80) return res.status(400).json({ error: 'invalid_name' });
-  if (description.length < 20 || description.length > 800) return res.status(400).json({ error: 'invalid_description' });
-  if (details.length > 200) return res.status(400).json({ error: 'invalid_details' });
-  if (!image) return res.status(400).json({ error: 'image_required' });
-  if (!CATEGORIES.includes(category)) return res.status(400).json({ error: 'invalid_category' });
-  if (!Number.isFinite(price) || price < 0.01 || price > 1000) return res.status(400).json({ error: 'invalid_price' });
-  if (blocked(name + ' ' + description + ' ' + details + ' ' + delivery)) return res.status(400).json({ error: 'blocked_content' });
+  if (name.length < 3 || name.length > 80) return res.status(400).json({ code: 'invalid_name' });
+  if (description.length < 20 || description.length > 800) return res.status(400).json({ code: 'invalid_description' });
+  if (details.length > 200) return res.status(400).json({ code: 'invalid_details' });
+  if (!image) return res.status(400).json({ code: 'image_required' });
+  if (!CATEGORIES.includes(category)) return res.status(400).json({ code: 'invalid_category' });
+  if (!Number.isFinite(price) || price < 0.01 || price > 1000) return res.status(400).json({ code: 'invalid_price' });
+  if (blocked(name + ' ' + description + ' ' + details + ' ' + delivery)) return res.status(400).json({ code: 'blocked_content' });
 
-  const headers = dbHeaders(key, { 'Content-Type': 'application/json' });
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
 
   try {
     const dupRes = await fetch(
-      `${url}/rest/v1/${P}products?select=id&seller_uid=eq.${encodeURIComponent(user.uid)}&status=neq.hidden&name=ilike.${encodeURIComponent(name)}&limit=1`,
+      `${url}/rest/v1/products?select=id&seller_uid=eq.${encodeURIComponent(user.uid)}&status=neq.hidden&name=ilike.${encodeURIComponent(name)}&limit=1`,
       { headers }
     );
     if (dupRes.ok) {
       const dup = await dupRes.json();
       if (Array.isArray(dup) && dup.length) {
-        return res.status(409).json({ error: 'duplicate_product' });
+        return res.status(409).json({ code: 'duplicate_product' });
       }
     }
 
     let imageUrl = null;
     if (image) {
       const match = /^data:(image\/(png|jpeg|webp));base64,(.+)$/.exec(image);
-      if (!match) return res.status(400).json({ error: 'invalid_image' });
+      if (!match) return res.status(400).json({ code: 'invalid_image' });
       const mime = match[1];
       const ext = match[2] === 'jpeg' ? 'jpg' : match[2];
       const bytes = Buffer.from(match[3], 'base64');
-      if (bytes.length > MAX_IMAGE_BYTES) return res.status(400).json({ error: 'image_too_large' });
+      if (bytes.length > MAX_IMAGE_BYTES) return res.status(400).json({ code: 'image_too_large' });
       const path = `${user.uid}/${Date.now()}.${ext}`;
       const up = await fetch(`${url}/storage/v1/object/products/${path}`, {
         method: 'POST',
-        headers: dbHeaders(key, { 'Content-Type': mime, 'x-upsert': 'false' }),
+        headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': mime, 'x-upsert': 'false' },
         body: bytes,
       });
       if (!up.ok) {
-        return res.status(502).json({ error: 'image_upload_failed' });
+        return res.status(502).json({ code: 'image_upload_failed' });
       }
       imageUrl = `${url}/storage/v1/object/public/products/${path}`;
     }
@@ -120,14 +111,14 @@ export default async function handler(req, res) {
       status: 'active',
     };
 
-    const ins = await fetch(`${url}/rest/v1/${P}products`, {
+    const ins = await fetch(`${url}/rest/v1/products`, {
       method: 'POST',
       headers: { ...headers, Prefer: 'return=representation' },
       body: JSON.stringify(row),
     });
     if (!ins.ok) {
       const detail = (await ins.text().catch(() => '')).slice(0, 300);
-      return res.status(502).json({ error: 'insert_failed', detail });
+      return res.status(502).json({ code: 'insert_failed', detail });
     }
     const created = await ins.json();
     const saved = Array.isArray(created) ? created[0] : created;
@@ -141,6 +132,7 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({ product: saved });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('handler failed:', err);
+    return res.status(500).json({ code: 'server_error' });
   }
 }

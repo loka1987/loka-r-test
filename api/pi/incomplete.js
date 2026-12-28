@@ -25,23 +25,23 @@ function bearerToken(req) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ code: 'method_not_allowed' });
   }
 
   const KEY = serverKey();
   if (!KEY) {
-    return res.status(500).json({ error: 'PI_SECRET_KEY is not configured' });
+    return res.status(500).json({ code: 'server_misconfigured' });
   }
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const { paymentId } = body;
   if (!paymentId) {
-    return res.status(400).json({ error: 'Missing paymentId' });
+    return res.status(400).json({ code: 'missing_payment_id' });
   }
 
   const user = await verifyUser(bearerToken(req));
   if (!user) {
-    return res.status(401).json({ error: 'unauthorized' });
+    return res.status(401).json({ code: 'unauthorized' });
   }
 
   try {
@@ -50,12 +50,12 @@ export default async function handler(req, res) {
     });
     if (!paymentRes.ok) {
       const error = await paymentRes.json().catch(() => ({ message: 'Pi API error' }));
-      return res.status(paymentRes.status).json({ error });
+      return res.status(paymentRes.status).json({ code: 'pi_api_error' });
     }
     const payment = await paymentRes.json();
 
     if (payment && payment.user_uid && payment.user_uid !== user.uid) {
-      return res.status(403).json({ error: 'forbidden' });
+      return res.status(403).json({ code: 'forbidden' });
     }
     if (payment.status && payment.status.developer_completed) {
       return res.status(200).json({ resolved: true, already: true, action: 'none' });
@@ -74,7 +74,7 @@ export default async function handler(req, res) {
       });
       if (!done.ok) {
         const error = await done.json().catch(() => ({ message: 'Pi API error' }));
-        return res.status(done.status).json({ error });
+        return res.status(done.status).json({ code: 'pi_api_error' });
       }
       const data = await done.json().catch(() => ({}));
       const completed = data && data.identifier ? data : (data.payment || payment);
@@ -88,10 +88,11 @@ export default async function handler(req, res) {
     });
     if (!cancelled.ok) {
       const error = await cancelled.json().catch(() => ({ message: 'Pi API error' }));
-      return res.status(cancelled.status).json({ error });
+      return res.status(cancelled.status).json({ code: 'pi_api_error' });
     }
     return res.status(200).json({ resolved: true, action: 'cancelled' });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('handler failed:', err);
+    return res.status(500).json({ code: 'server_error' });
   }
 }

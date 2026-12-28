@@ -5,16 +5,6 @@
 import { verifyUser } from '../pi/approve.js';
 import { isLuckCategory, luckPair, loadLuckMessages } from '../../lib/luck.js';
 
-const P = process.env.SUPABASE_TABLE_PREFIX || '';
-
-const SUPABASE_SCHEMA = process.env.SUPABASE_SCHEMA || '';
-function dbHeaders(key, extra) {
-  const h = { apikey: key, Authorization: `Bearer ${key}` };
-  if (SUPABASE_SCHEMA) { h['Accept-Profile'] = SUPABASE_SCHEMA; h['Content-Profile'] = SUPABASE_SCHEMA; }
-  return Object.assign(h, extra || {});
-}
-
-
 function bearerToken(req) {
   const raw = req.headers.authorization || req.headers.Authorization || '';
   const match = /^Bearer\s+(.+)$/i.exec(String(raw));
@@ -23,36 +13,36 @@ function bearerToken(req) {
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ code: 'method_not_allowed' });
   }
 
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
   if (!url || !key) {
-    return res.status(503).json({ error: 'store_not_configured' });
+    return res.status(503).json({ code: 'store_not_configured' });
   }
 
   const id = Number(req.query && (req.query.id || req.query.product));
   if (!Number.isFinite(id) || id < 1) {
-    return res.status(400).json({ error: 'invalid_id' });
+    return res.status(400).json({ code: 'invalid_id' });
   }
 
-  const headers = dbHeaders(key);
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
 
   try {
     const pRes = await fetch(
-      `${url}/rest/v1/${P}products?select=id,seller_uid,seller_name,name,description,details,price,category,image_url,status,created_at&id=eq.${id}&limit=1`,
+      `${url}/rest/v1/products?select=id,seller_uid,seller_name,name,name_ar,name_en,description,description_ar,description_en,details,details_ar,details_en,price,category,image_url,status,created_at&id=eq.${id}&limit=1`,
       { headers }
     );
-    if (!pRes.ok) return res.status(502).json({ error: 'store_unavailable' });
+    if (!pRes.ok) return res.status(502).json({ code: 'store_unavailable' });
     const rows = await pRes.json();
     const product = Array.isArray(rows) && rows[0] ? rows[0] : null;
     if (!product || product.status !== 'active') {
-      return res.status(404).json({ error: 'not_found' });
+      return res.status(404).json({ code: 'not_found' });
     }
 
     const rRes = await fetch(
-      `${url}/rest/v1/${P}product_reviews?select=uid,user_name,stars,comment,updated_at&product_id=eq.${id}&status=eq.active&order=updated_at.desc&limit=100`,
+      `${url}/rest/v1/product_reviews?select=uid,user_name,stars,comment,updated_at&product_id=eq.${id}&status=eq.active&order=updated_at.desc&limit=100`,
       { headers }
     );
     const reviews = rRes.ok ? ((await rRes.json()) || []) : [];
@@ -68,7 +58,7 @@ export default async function handler(req, res) {
       const user = await verifyUser(token);
       if (user) {
         const mRes = await fetch(
-          `${url}/rest/v1/${P}product_reviews?select=uid,stars,comment,status,updated_at&product_id=eq.${id}&uid=eq.${encodeURIComponent(user.uid)}&limit=1`,
+          `${url}/rest/v1/product_reviews?select=uid,stars,comment,status,updated_at&product_id=eq.${id}&uid=eq.${encodeURIComponent(user.uid)}&limit=1`,
           { headers }
         );
         if (mRes.ok) {
@@ -76,7 +66,7 @@ export default async function handler(req, res) {
           mine = Array.isArray(found) && found[0] ? found[0] : null;
         }
         const oRes = await fetch(
-          `${url}/rest/v1/${P}orders?select=id,memo&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${id}&status=eq.paid&limit=1`,
+          `${url}/rest/v1/orders?select=id,memo&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${id}&status=eq.paid&limit=1`,
           { headers }
         );
         if (oRes.ok) {
@@ -118,6 +108,7 @@ export default async function handler(req, res) {
       luck,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('handler failed:', err);
+    return res.status(500).json({ code: 'server_error' });
   }
 }

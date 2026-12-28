@@ -16,16 +16,6 @@
 import { verifyUser } from './approve.js';
 import { luckIndexFor, isLuckCategory, luckPair, loadLuckMessages } from '../../lib/luck.js';
 
-const P = process.env.SUPABASE_TABLE_PREFIX || '';
-
-const SUPABASE_SCHEMA = process.env.SUPABASE_SCHEMA || '';
-function dbHeaders(key, extra) {
-  const h = { apikey: key, Authorization: `Bearer ${key}` };
-  if (SUPABASE_SCHEMA) { h['Accept-Profile'] = SUPABASE_SCHEMA; h['Content-Profile'] = SUPABASE_SCHEMA; }
-  return Object.assign(h, extra || {});
-}
-
-
 const PI_API_BASE = 'https://api.minepi.com/v2';
 
 function storeEnv() {
@@ -40,8 +30,8 @@ async function loadCatalog(ids) {
   if (!env || !ids.length) return null;
   const list = ids.map((id) => Number(id)).filter((n) => Number.isFinite(n)).join(',');
   if (!list) return null;
-  const r = await fetch(`${env.url}/rest/v1/${P}products?select=id,price,seller_uid,seller_name,status,category,name&id=in.(${list})`, {
-    headers: dbHeaders(env.key),
+  const r = await fetch(`${env.url}/rest/v1/products?select=id,price,seller_uid,seller_name,status,category,name&id=in.(${list})`, {
+    headers: { apikey: env.key, Authorization: `Bearer ${env.key}` },
   });
   if (!r.ok) return null;
   const rows = await r.json();
@@ -108,7 +98,7 @@ async function recordOrder({ payment, user, items, amount }) {
     };
   });
   if (!rows.length) return { skipped: true };
-  const r = await fetch(`${env.url}/rest/v1/${P}orders`, { method: 'POST', headers, body: JSON.stringify(rows) });
+  const r = await fetch(`${env.url}/rest/v1/orders`, { method: 'POST', headers, body: JSON.stringify(rows) });
   return { ok: r.ok, status: r.status };
 }
 
@@ -198,23 +188,23 @@ export async function grantForPayment(payment, user) {
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ code: 'method_not_allowed' });
   }
 
   const KEY = serverKey();
   if (!KEY) {
-    return res.status(500).json({ error: 'PI_SECRET_KEY is not configured' });
+    return res.status(500).json({ code: 'server_misconfigured' });
   }
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
   const { paymentId, txid } = body;
   if (!paymentId || !txid) {
-    return res.status(400).json({ error: 'Missing paymentId or txid' });
+    return res.status(400).json({ code: 'missing_txid' });
   }
 
   const user = await verifyUser(bearerToken(req));
   if (!user) {
-    return res.status(401).json({ error: 'unauthorized' });
+    return res.status(401).json({ code: 'unauthorized' });
   }
 
   try {
@@ -223,11 +213,11 @@ export default async function handler(req, res) {
     });
     if (!paymentRes.ok) {
       const error = await paymentRes.json().catch(() => ({ message: 'Pi API error' }));
-      return res.status(paymentRes.status).json({ error });
+      return res.status(paymentRes.status).json({ code: 'pi_api_error' });
     }
     const before = await paymentRes.json();
     if (before && before.user_uid && before.user_uid !== user.uid) {
-      return res.status(403).json({ error: 'forbidden' });
+      return res.status(403).json({ code: 'forbidden' });
     }
 
     const response = await fetch(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/complete`, {
@@ -241,7 +231,7 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: 'Pi API error' }));
-      return res.status(response.status).json({ error });
+      return res.status(response.status).json({ code: 'pi_api_error' });
     }
 
     const data = await response.json().catch(() => ({}));
@@ -261,6 +251,7 @@ export default async function handler(req, res) {
       order: result.order || null,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('handler failed:', err);
+    return res.status(500).json({ code: 'server_error' });
   }
 }

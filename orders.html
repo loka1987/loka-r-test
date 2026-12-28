@@ -1,9 +1,14 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>طلباتي — LOKA</title>
+<script>(function(){var l="ar";try{l=localStorage.getItem("loka_lang")==="en"?"en":"ar"}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";})();</script>
+<title data-i18n="page.orders.title">LOKA</title>
+<meta name="robots" content="noindex">
+<script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+<script>window.LOKA_TESTNET=true;</script>
+<script src="/i18n.js"></script>
 <style>
 :root{--bg:#140b1f;--card:#1f1530;--line:#3a2a4f;--gold:#f5bd45;--text:#f4eefb;--muted:#b9a8cf}
 *{box-sizing:border-box}
@@ -28,61 +33,50 @@ button.primary{background:var(--gold);color:#20122f;border:0;border-radius:12px;
 a{color:var(--gold)}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:24px;border-top:1px solid var(--line)}
 </style>
+<style>.testnet-badge{position:fixed;bottom:10px;inset-inline-start:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
 </head>
+
 <body>
+<div class="testnet-badge" data-i18n="testnet.badge"></div>
 <header>
- <div class="logo">LOKA</div>
- <button class="lang" id="langBtn" onclick="toggleLang()">English</button>
+ <div class="logo" translate="no">LOKA</div>
+ <button class="lang" id="langBtn" onclick="toggleLang()" data-i18n="lang.switch"></button>
 </header>
 <main>
- <h1 id="title">طلباتي</h1>
- <p class="hint" id="subtitle">الطلبات اللي اتباعت من منتجاتك، ونصيبك من كل بيعة بعد عمولة المنصة ١٠٪.</p>
+ <h1 id="title" data-i18n="orders.title"></h1>
+ <p class="hint" id="subtitle" data-i18n="orders.subtitle"></p>
  <div id="status"></div>
  <div class="grid" id="grid"></div>
  <div id="list"></div>
 </main>
-<footer><div class="logo">LOKA</div><p id="footNote">بنسجل اسم مستخدم Pi بس عند تسجيل الدخول، ومفيش أي بيانات تانية.</p></footer>
+<footer><div class="logo" translate="no">LOKA</div><p id="footNote" data-i18n="footer.privacy"></p></footer>
 <script>
-const T={
- ar:{title:"طلباتي",subtitle:"الطلبات اللي اتباعت من منتجاتك، ونصيبك من كل بيعة بعد عمولة المنصة ١٠٪.",lang:"English",
-  signin:"سجّل الدخول بـ Pi عشان تشوف طلباتك.",signing:"جارٍ تسجيل الدخول...",needBrowser:"افتح الصفحة من جوه Pi Browser عشان تسجل الدخول.",
-  loading:"جارٍ تحميل الطلبات...",none:"مفيش طلبات على منتجاتك لسه.",failed:"تعذر تحميل الطلبات. جرّب تاني.",
-  count:"عدد الطلبات",gross:"إجمالي المبيعات",fee:"عمولة المنصة",net:"نصيبك",
-  buyer:"المشتري",qty:"الكمية",amount:"المبلغ",paid:"مدفوع",product:"المنتج",when:"التاريخ",
-  foot:"بنسجل اسم مستخدم Pi بس عند تسجيل الدخول، ومفيش أي بيانات تانية."},
- en:{title:"My orders",subtitle:"Orders placed on your products, and your share of each sale after the 10% platform fee.",lang:"عربي",
-  signin:"Sign in with Pi to see your orders.",signing:"Signing in...",needBrowser:"Open this page inside Pi Browser to sign in.",
-  loading:"Loading orders...",none:"No orders on your products yet.",failed:"Could not load the orders. Try again.",
-  count:"Orders",gross:"Total sales",fee:"Platform fee",net:"Your share",
-  buyer:"Buyer",qty:"Qty",amount:"Amount",paid:"paid",product:"Product",when:"Date",
-  foot:"We only store your Pi username when you sign in — no other data."}
-};
-let LANG="ar";
-try{ LANG = localStorage.getItem("loka_lang")==="en" ? "en" : "ar"; }catch(e){}
+const KEYS={title:"orders.title",subtitle:"orders.subtitle",lang:"lang.switch",signin:"orders.signIn",signing:"orders.signingIn",needBrowser:"orders.needBrowser",loading:"orders.loading",none:"orders.none",failed:"orders.failed",count:"orders.count",gross:"orders.gross",fee:"orders.fee",net:"orders.net",buyer:"orders.buyer",qty:"orders.qty",amount:"orders.amount",paid:"orders.paid",product:"orders.product",when:"orders.date",foot:"footer.privacy"};
+function t(k){ return Loka.t(KEYS[k]||k); }
+let LANG=Loka.lang;
 
-function t(k){ return (T[LANG]&&T[LANG][k]) || k; }
 function esc(v){ return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function money(n){ return Number(n||0).toFixed(2); }
 
 function applyLang(){
- document.documentElement.lang = LANG==="en" ? "en" : "ar";
- document.documentElement.dir = LANG==="en" ? "ltr" : "rtl";
- document.getElementById("langBtn").textContent = t("lang");
- document.getElementById("title").textContent = t("title");
- document.getElementById("subtitle").textContent = t("subtitle");
- document.getElementById("footNote").textContent = t("foot");
- document.title = t("title")+" — LOKA";
+ LANG=Loka.lang;
+ document.getElementById("title").textContent=t("title");
+ document.getElementById("subtitle").textContent=t("subtitle");
+ document.getElementById("footNote").textContent=t("foot");
+ document.title=Loka.t("page.orders.title");
  if(state.data) render(state.data);
 }
-function toggleLang(){ LANG = LANG==="en"?"ar":"en"; try{ localStorage.setItem("loka_lang",LANG); }catch(e){} applyLang(); }
+function toggleLang(){ Loka.setLang(Loka.lang==="en"?"ar":"en"); }
+window.LokaPage={ onLang:applyLang };
 
+const PI_SANDBOX = true;
 const state={token:null,data:null};
 const statusEl=document.getElementById("status");
 
 async function piLogin(){
  if(!window.Pi) return null;
  try{
-  await window.Pi.init({version:"2.0",sandbox:false});
+  await window.Pi.init({version:"2.0",sandbox:PI_SANDBOX});
   const auth=await Promise.race([
    window.Pi.authenticate(["username"],function(){}),
    new Promise(function(res){ setTimeout(function(){ res(null); },9000); })
@@ -101,8 +95,9 @@ function render(data){
   card(t("net"),money(s.net)+" Pi");
  const list=Array.isArray(data.orders)?data.orders:[];
  document.getElementById("list").innerHTML = list.length ? list.map(function(o){
-  const when=o.created_at? new Date(o.created_at).toLocaleString(LANG==="en"?"en-GB":"ar-EG"):"";
-  return '<div class="row"><div class="top"><span>'+esc(o.product_name||("#"+o.product_id))+'</span><span class="money">'+money(o.net)+' Pi</span></div>'
+  const when=o.created_at? Loka.fmtDate(o.created_at):"";
+  const pname = Loka.lang==="en" ? (o.product_name_en||o.product_name) : (o.product_name_ar||o.product_name);
+  return '<div class="row"><div class="top"><span dir="auto">'+esc(pname||("#"+o.product_id))+'</span><span class="money">'+money(o.net)+' Pi</span></div>'
    +'<div class="meta">'+t("buyer")+': '+esc(o.buyer||"—")+' · '+t("qty")+': '+esc(o.quantity)+'</div>'
    +'<div class="meta">'+t("amount")+': '+money(o.amount)+' Pi · '+esc(t("paid"))+' · '+esc(when)+'</div></div>';
  }).join("") : '<div class="empty">'+esc(t("none"))+'</div>';

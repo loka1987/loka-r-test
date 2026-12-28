@@ -4,16 +4,6 @@
 
 import { verifyUser } from '../pi/approve.js';
 
-const P = process.env.SUPABASE_TABLE_PREFIX || '';
-
-const SUPABASE_SCHEMA = process.env.SUPABASE_SCHEMA || '';
-function dbHeaders(key, extra) {
-  const h = { apikey: key, Authorization: `Bearer ${key}` };
-  if (SUPABASE_SCHEMA) { h['Accept-Profile'] = SUPABASE_SCHEMA; h['Content-Profile'] = SUPABASE_SCHEMA; }
-  return Object.assign(h, extra || {});
-}
-
-
 function bearerToken(req) {
   const raw = req.headers.authorization || req.headers.Authorization || '';
   const match = /^Bearer\s+(.+)$/i.exec(String(raw));
@@ -22,24 +12,24 @@ function bearerToken(req) {
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
+    return res.status(405).json({ code: 'method_not_allowed' });
   }
 
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
   if (!url || !key) {
-    return res.status(503).json({ error: 'store_not_configured' });
+    return res.status(503).json({ code: 'store_not_configured' });
   }
 
-  const headers = dbHeaders(key);
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
 
   try {
     const r = await fetch(
-      `${url}/rest/v1/${P}app_reviews?select=uid,user_name,stars,comment,updated_at&status=eq.active&order=updated_at.desc&limit=500`,
+      `${url}/rest/v1/app_reviews?select=uid,user_name,stars,comment,updated_at&status=eq.active&order=updated_at.desc&limit=500`,
       { headers }
     );
     if (!r.ok) {
-      return res.status(502).json({ error: 'store_unavailable' });
+      return res.status(502).json({ code: 'store_unavailable' });
     }
     const rows = (await r.json()) || [];
     const count = rows.length;
@@ -52,7 +42,7 @@ export default async function handler(req, res) {
       const user = await verifyUser(token);
       if (user) {
         const m = await fetch(
-          `${url}/rest/v1/${P}app_reviews?select=uid,user_name,stars,comment,status,updated_at&uid=eq.${encodeURIComponent(user.uid)}&limit=1`,
+          `${url}/rest/v1/app_reviews?select=uid,user_name,stars,comment,status,updated_at&uid=eq.${encodeURIComponent(user.uid)}&limit=1`,
           { headers }
         );
         if (m.ok) {
@@ -75,6 +65,7 @@ export default async function handler(req, res) {
       mine,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    console.error('handler failed:', err);
+    return res.status(500).json({ code: 'server_error' });
   }
 }
