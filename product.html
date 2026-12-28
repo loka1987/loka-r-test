@@ -258,6 +258,8 @@ let luckTexts = null;
 const LUCK_HEART='<svg class="luck-heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 21s-7.2-4.6-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19.2 16.4 12 21 12 21z"/><path fill="rgba(255,255,255,.55)" d="M12 18.6s-5-3.3-6.6-6.5A3.6 3.6 0 0 1 12 9.4z"/></svg>';
 const LUCK_SPARKS='<span class="luck-spark" style="top:14px;left:22px"></span><span class="luck-spark s2" style="top:26px;right:26px"></span><span class="luck-spark s3" style="bottom:20px;left:34px"></span><span class="luck-spark s4" style="bottom:34px;right:18px"></span><span class="luck-spark s5" style="top:50%;left:10px"></span>';
 
+const CAT_LABELS={luck:{ar:"حظ",en:"Luck"},digital:{ar:"منتجات رقمية",en:"Digital"},services:{ar:"خدمات",en:"Services"},design:{ar:"تصميم",en:"Design"},other:{ar:"أخرى",en:"Other"}};
+function catLabel(value){ const key=String(value||"").trim().toLowerCase(); const map=CAT_LABELS[key]; if(!map) return String(value||""); return LOKA_LANG==="en"?map.en:map.ar; }
 let LOKA_LANG = (function(){ try { return localStorage.getItem("loka_lang") === "en" ? "en" : "ar"; } catch(e){ return "ar"; } })();
 let LOKA_BUSY = false;
 const LOKA_ORIG = new WeakMap();
@@ -301,6 +303,7 @@ function lokaApply(){
 function lokaToggle(){
  LOKA_LANG = LOKA_LANG === "ar" ? "en" : "ar";
  try { localStorage.setItem("loka_lang", LOKA_LANG); } catch(e){}
+ if(lastData){ render(lastData); }
  lokaApply();
  const luckBox=document.querySelector(".luck-msg");
  if(luckBox&&luckTexts) luckBox.textContent=luckLine();
@@ -326,6 +329,7 @@ let piUser = null;
 let piAccessToken = null;
 let piSdkReady = false;
 let product = null;
+let lastData = null;
 let myRating = 0;
 let myReview = null;
 let canReview = false;
@@ -399,6 +403,7 @@ async function load(){
    return;
   }
   product=data.product;
+  lastData=data;
   myReview=data.mine||null;
   canReview=!!data.canReview;
   luckTexts=data.luck||null;
@@ -434,9 +439,9 @@ function render(data){
   +'<div class="info">'
   +'<h1>'+escapeHTML(product.name)+'</h1>'
   +'<div class="price" dir="ltr">'+Number(product.price)+' Pi</div>'
-  +'<div class="pi-note">السعر بالـPi وبيتحدّث مع سعر السوق.</div>'
+  +'<div class="pi-note">'+(LOKA_LANG==="en"?"The price in Pi follows the market rate.":"السعر بالـPi وبيتحدّث مع سعر السوق.")+'</div>'
   +'<div class="rate-line"><span class="stars">'+starsText(rating.average)+'</span><span>'+(rating.count?(rating.average.toFixed(1)+' / 5 · '+rating.count+' تقييم'):'مفيش تقييمات')+'</span></div>'
-  +'<div class="meta"><span class="chip">'+escapeHTML(product.category)+'</span><span class="chip">البايع: '+escapeHTML(product.seller_name||"LOKA")+'</span></div>'
+  +'<div class="meta"><span class="chip">'+escapeHTML(catLabel(product.category))+'</span><span class="chip">البايع: '+escapeHTML(product.seller_name||"LOKA")+'</span></div>'
   +(String(product.description||"").trim()?'<p class="desc">'+escapeHTML(product.description)+'</p>':'')
   +(String(product.details||"").trim()?'<div class="details">'+escapeHTML(product.details)+'</div>':'')
   +(String(product.category||"").trim().toLowerCase()==="luck"
