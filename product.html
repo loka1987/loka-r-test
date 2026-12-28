@@ -50,6 +50,11 @@ section.reviews{margin-top:34px}
 textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid #49385c;background:#19122a;color:white;padding:10px;font-family:inherit;font-size:14px}
 footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #382b4d;font-size:13px;margin-top:30px}
 .lang{background:#2a2040;color:var(--gold);font-size:13px;padding:9px 12px;border-radius:10px;white-space:nowrap}
+.luck-banner{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,#54218a,#8a3fb0);color:#fff;text-decoration:none;border:1px solid #7b4bb0}
+.luck-banner .luck-title{font-size:20px;font-weight:900;color:var(--gold)}
+.luck-banner .luck-sub{font-size:14px;color:#e6d9f5}
+.luck-box{margin-top:14px;padding:18px;border-radius:14px;background:linear-gradient(135deg,#3a2560,#54218a);border:1px solid #7b4bb0}
+.luck-msg{font-size:19px;line-height:1.8;color:#fff;margin:0}
 </style>
 <style>.testnet-badge{position:fixed;bottom:10px;left:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
 </head>
@@ -173,8 +178,10 @@ const LOKA_EN = {
  "مفيش تقييمات لسه. أول تقييم يبقى من مشتري.":"No ratings yet. The first one comes from a buyer.",
  "مفيش تقييمات":"No ratings",
  "أضف للسلة":"Add to cart",
+ "اشترِ الآن":"Buy now",
  "تقييمات المشترين (":"Buyer reviews (",
  "اتضاف للسلة.":"Added to cart.",
+ "لزم تسجل دخول بـ Pi عشان تكمّل الدفع":"Sign in with Pi to complete the payment",
  "روح للسلة وكمّل الدفع":"Go to the cart and pay",
  "بيع منتج — LOKA":"Sell a product — LOKA",
  "المتجر":"Store",
@@ -230,6 +237,7 @@ const LOKA_RULES = [
  [/^(\d+) زائر$/, "$1 visitors"]
 ];
 
+let luckMessage = null;
 let LOKA_LANG = (function(){ try { return localStorage.getItem("loka_lang") === "en" ? "en" : "ar"; } catch(e){ return "ar"; } })();
 let LOKA_BUSY = false;
 const LOKA_ORIG = new WeakMap();
@@ -371,6 +379,7 @@ async function load(){
   product=data.product;
   myReview=data.mine||null;
   canReview=!!data.canReview;
+  luckMessage=data.luckMessage||null;
   myRating=myReview?(Number(myReview.stars)||0):0;
   render(data);
  }catch(error){
@@ -408,8 +417,12 @@ function render(data){
   +'<div class="meta"><span class="chip">'+escapeHTML(product.category)+'</span><span class="chip">البايع: '+escapeHTML(product.seller_name||"LOKA")+'</span></div>'
   +'<p class="desc">'+escapeHTML(product.description||"")+'</p>'
   +(product.details?'<div class="details">'+escapeHTML(product.details)+'</div>':'')
-  +'<button class="add" onclick="addToCart()">أضف للسلة</button>'
-  +'<div class="note" id="addNote"></div>'
+  +(String(product.category||"").trim().toLowerCase()==="luck"
+    ? (luckMessage
+      ? '<div class="luck-box"><div class="luck-msg">'+escapeHTML(luckMessage)+'</div></div><div class="note">حظك بيجي مرة واحدة — دي رسالتك.</div>'
+      : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" onclick="buyNow()" style="flex:1 1 140px">اعرف حظك — '+Number(product.price)+' Pi</button></div><div class="note" id="addNote"></div>')
+    : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="add" onclick="addToCart()" style="flex:1 1 140px;margin-top:0">أضف للسلة</button><button class="primary" onclick="buyNow()" style="flex:1 1 140px">اشترِ الآن</button></div>'
+      +'<div class="note" id="addNote"></div>')
   +'</div></div>'
   +'<section class="reviews"><h2 class="section-title">تقييمات المشترين ('+rating.count+')</h2>'+reviewHtml+formHtml+'</section>';
 
@@ -460,6 +473,12 @@ function addToCart(){
  else cart.push({id:Number(product.id),qty:1});
  try{ localStorage.setItem("loka_cart",JSON.stringify(cart)); }catch(e){}
  document.getElementById("addNote").innerHTML='اتضاف للسلة. <a href="/#cart">روح للسلة وكمّل الدفع</a>';
+ if(!piUser){ document.getElementById("addNote").innerHTML+=' <span class="meta">(لزم تسجل دخول بـ Pi عشان تكمّل الدفع)</span>'; }
+}
+function buyNow(){
+ if(!product)return;
+ addToCart();
+ window.location.href="/#cart";
 }
 
 if(document.readyState==="loading"){

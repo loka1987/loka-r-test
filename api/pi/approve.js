@@ -35,6 +35,36 @@ export async function verifyUser(token) {
   }
 }
 
+function storeEnv() {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  return url && key ? { url, key } : null;
+}
+
+// The daily-luck product is one per person: refuse to create a second payment
+// for a buyer who already has a paid order for it. Server-side, not just UI.
+async function alreadyBoughtLuck(user, metadata) {
+  const env = storeEnv();
+  if (!env) return false;
+  const items = metadata && Array.isArray(metadata.products) ? metadata.products : [];
+  const ids = items.map((it) => Number(it && it.id)).filter((n) => Number.isFinite(n));
+  if (!ids.length) return false;
+  const prefix = process.env.SUPABASE_TABLE_PREFIX || '';
+  const headers = { apikey: env.key, Authorization: `Bearer ${env.key}` };
+  const pRes = await fetch(`${env.url}/rest/v1/${prefix}products?select=id,category&id=in.(${ids.join(',')})`, { headers });
+  if (!pRes.ok) return false;
+  const rows = await pRes.json().catch(() => []);
+  const luck = (rows || []).find((row) => String(row.category || '').trim().toLowerCase() === 'luck');
+  if (!luck) return false;
+  const oRes = await fetch(
+    `${env.url}/rest/v1/${prefix}orders?select=id&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${luck.id}&status=eq.paid&limit=1`,
+    { headers }
+  );
+  if (!oRes.ok) return false;
+  const found = await oRes.json().catch(() => []);
+  return Array.isArray(found) && found.length > 0;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method Not Allowed' });
@@ -67,6 +97,10 @@ export default async function handler(req, res) {
     const payment = await paymentRes.json();
     if (payment && payment.user_uid && payment.user_uid !== user.uid) {
       return res.status(403).json({ error: 'forbidden' });
+    }
+
+    if (await alreadyBoughtLuck(user, payment && payment.metadata)) {
+      return res.status(409).json({ error: 'already_bought' });
     }
 
     const response = await fetch(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/approve`, {

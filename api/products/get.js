@@ -3,6 +3,7 @@
 // user's own review and whether they have a paid order for this product.
 
 import { verifyUser } from '../pi/approve.js';
+import { LUCK_MESSAGES, isLuckCategory } from '../../lib/luck.js';
 
 const P = process.env.SUPABASE_TABLE_PREFIX || '';
 
@@ -61,6 +62,7 @@ export default async function handler(req, res) {
 
     let mine = null;
     let canReview = false;
+    let luckMessage = null;
     const token = bearerToken(req);
     if (token) {
       const user = await verifyUser(token);
@@ -74,12 +76,16 @@ export default async function handler(req, res) {
           mine = Array.isArray(found) && found[0] ? found[0] : null;
         }
         const oRes = await fetch(
-          `${url}/rest/v1/${P}orders?select=id&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${id}&status=eq.paid&limit=1`,
+          `${url}/rest/v1/${P}orders?select=id,memo&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${id}&status=eq.paid&limit=1`,
           { headers }
         );
         if (oRes.ok) {
           const bought = await oRes.json();
           canReview = Array.isArray(bought) && bought.length > 0;
+          if (canReview && isLuckCategory(product.category)) {
+            const memo = /^luck:(\d+)$/.exec(String((bought[0] && bought[0].memo) || ''));
+            if (memo) luckMessage = LUCK_MESSAGES[Number(memo[1])] || null;
+          }
         }
       }
     }
@@ -96,6 +102,7 @@ export default async function handler(req, res) {
       })),
       mine,
       canReview,
+      luckMessage,
     });
   } catch (err) {
     return res.status(500).json({ error: err.message });

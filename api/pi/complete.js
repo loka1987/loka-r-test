@@ -14,6 +14,7 @@
 // The amount is checked against the app's own product catalog before anything is granted.
 
 import { verifyUser } from './approve.js';
+import { LUCK_MESSAGES, luckIndexFor, isLuckCategory } from '../../lib/luck.js';
 
 const P = process.env.SUPABASE_TABLE_PREFIX || '';
 
@@ -39,7 +40,7 @@ async function loadCatalog(ids) {
   if (!env || !ids.length) return null;
   const list = ids.map((id) => Number(id)).filter((n) => Number.isFinite(n)).join(',');
   if (!list) return null;
-  const r = await fetch(`${env.url}/rest/v1/${P}products?select=id,price,seller_uid,seller_name,status&id=in.(${list})`, {
+  const r = await fetch(`${env.url}/rest/v1/${P}products?select=id,price,seller_uid,seller_name,status,category&id=in.(${list})`, {
     headers: dbHeaders(env.key),
   });
   if (!r.ok) return null;
@@ -111,6 +112,40 @@ async function recordOrder({ payment, user, items, amount }) {
   return { ok: r.ok, status: r.status };
 }
 
+function tableName(name) {
+  return `${process.env.SUPABASE_TABLE_PREFIX || ''}${name}`;
+}
+
+// Delivers the daily-luck message for a paid order. Idempotent per payment:
+// the chosen index lives in the order row's memo as "luck:<index>", and the
+// next draw skips whatever index was handed out last.
+async function luckDelivery(env, payment, items) {
+  const headers = { apikey: env.key, Authorization: `Bearer ${env.key}` };
+  const ids = (items || []).map((it) => Number(it && it.id)).filter((n) => Number.isFinite(n));
+  if (!ids.length) return null;
+  const catalog = await loadCatalog(ids);
+  const luckId = ids.find((id) => catalog && catalog[id] && isLuckCategory(catalog[id].category));
+  if (!luckId) return null;
+  const base = `${env.url}/rest/v1/${tableName('orders')}`;
+  const ownRes = await fetch(`${base}?select=memo&payment_id=eq.${encodeURIComponent(payment.identifier)}&product_id=eq.${luckId}&limit=1`, { headers });
+  const ownRows = ownRes.ok ? await ownRes.json().catch(() => []) : [];
+  const own = /^luck:(\d+)$/.exec(String((ownRows[0] && ownRows[0].memo) || ''));
+  if (own) {
+    const i = Number(own[1]);
+    return { index: i, message: LUCK_MESSAGES[i] || null, repeat: true };
+  }
+  const lastRes = await fetch(`${base}?select=memo&product_id=eq.${luckId}&status=eq.paid&order=created_at.desc&limit=1`, { headers });
+  const lastRows = lastRes.ok ? await lastRes.json().catch(() => []) : [];
+  const last = /^luck:(\d+)$/.exec(String((lastRows[0] && lastRows[0].memo) || ''));
+  const idx = luckIndexFor(payment.identifier, last ? Number(last[1]) : null);
+  await fetch(`${base}?payment_id=eq.${encodeURIComponent(payment.identifier)}&product_id=eq.${luckId}`, {
+    method: 'PATCH',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ memo: `luck:${idx}` }),
+  }).catch(() => null);
+  return { index: idx, message: LUCK_MESSAGES[idx] || null, repeat: false };
+}
+
 export async function grantForPayment(payment, user) {
   const expected = await expectedAmount(payment && payment.metadata);
   const amount = Number(payment && payment.amount);
@@ -128,7 +163,9 @@ export async function grantForPayment(payment, user) {
   const username = (user && user.username) || (user && user.uid) || null;
   const items = payment.metadata.products;
   const order = await recordOrder({ payment, user, items, amount }).catch((e) => ({ skipped: false, detail: e.message }));
-  return { granted: true, amount, expected, products, username, order };
+  const env = storeEnv();
+  const luck = env ? await luckDelivery(env, payment, items).catch(() => null) : null;
+  return { granted: true, amount, expected, products, username, order, luck };
 }
 
 export default async function handler(req, res) {
@@ -190,6 +227,7 @@ export default async function handler(req, res) {
       amount: result.amount,
       expected: result.expected,
       products: result.products,
+      luck: result.luck || null,
       username: result.username || null,
       order: result.order || null,
     });

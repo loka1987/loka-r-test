@@ -20,6 +20,11 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;fl
 .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;flex:1 1 auto;flex-wrap:wrap;row-gap:8px}
 .logo{flex:0 0 auto}
 a.logo{text-decoration:none;display:inline-block}
+.luck-banner{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,#54218a,#8a3fb0);color:#fff;text-decoration:none;border:1px solid #7b4bb0}
+.luck-banner .luck-title{font-size:20px;font-weight:900;color:var(--gold)}
+.luck-banner .luck-sub{font-size:14px;color:#e6d9f5}
+.luck-box{margin-top:14px;padding:18px;border-radius:14px;background:linear-gradient(135deg,#3a2560,#54218a);border:1px solid #7b4bb0}
+.luck-msg{font-size:19px;line-height:1.8;color:#fff;margin:0}
 #loginButton{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo{font-size:27px;font-weight:900;color:var(--gold);letter-spacing:3px}
 button{cursor:pointer;border:0;border-radius:10px;font-weight:bold;padding:12px}
@@ -125,6 +130,7 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
  <div class="products" id="products"></div>
 </section>
 
+<div id="luckBanner"></div>
 <section id="cart">
  <h2 class="section-title">🛒 سلة المشتريات</h2>
  <div class="cart">
@@ -810,6 +816,10 @@ async function payWithPi(){
       throw new Error("السيرفر لم يؤكد اكتمال الدفع.");
      }
      showOrder(paymentId,txid,total,order.products);
+     if(result.luck&&result.luck.message){
+      const box=document.getElementById("orderBox");
+      if(box){ box.hidden=false; box.innerHTML='<h3>حظك اليوم</h3><p class="luck-msg">'+result.luck.message+'</p>'; }
+     }
      cart=[];
      saveCart();
      renderCart();
@@ -846,10 +856,17 @@ async function payWithPi(){
  }
 }
 
-loadCart();
 renderProducts();
 renderCart();
-loadProducts().then(()=>{renderProducts();renderCart();});
+loadProducts().then(()=>{loadCart();renderProducts();renderCart();renderLuckBanner();});
+
+function renderLuckBanner(){
+ const area=document.getElementById("luckBanner");
+ if(!area)return;
+ const luck=products.find(function(p){return String(p.category||"").trim().toLowerCase()==="luck";});
+ if(!luck){area.innerHTML="";return;}
+ area.innerHTML='<section><a class="luck-banner" href="/product?id='+luck.id+'"><span class="luck-title">حظك اليوم</span><span class="luck-sub">رسالة حلوة مستنياك — '+Number(luck.price)+' Pi</span></a></section>';
+}
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){initPi().then(()=>{trackVisit();loadReviews();loginPi();});});}else{initPi().then(()=>{trackVisit();loadReviews();loginPi();});}
 </script>
 </body>
