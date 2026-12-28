@@ -64,6 +64,7 @@ export default async function handler(req, res) {
   const category = clean(body.category);
   const price = Number(body.price);
   const image = typeof body.image === 'string' ? body.image : '';
+  const delivery = clean(body.delivery).slice(0, 1000);
 
   if (name.length < 3 || name.length > 80) return res.status(400).json({ error: 'invalid_name' });
   if (description.length < 20 || description.length > 800) return res.status(400).json({ error: 'invalid_description' });
@@ -71,7 +72,7 @@ export default async function handler(req, res) {
   if (!image) return res.status(400).json({ error: 'image_required' });
   if (!CATEGORIES.includes(category)) return res.status(400).json({ error: 'invalid_category' });
   if (!Number.isFinite(price) || price < 0.01 || price > 1000) return res.status(400).json({ error: 'invalid_price' });
-  if (blocked(name + ' ' + description + ' ' + details)) return res.status(400).json({ error: 'blocked_content' });
+  if (blocked(name + ' ' + description + ' ' + details + ' ' + delivery)) return res.status(400).json({ error: 'blocked_content' });
 
   const headers = dbHeaders(key, { 'Content-Type': 'application/json' });
 
@@ -129,7 +130,16 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: 'insert_failed', detail });
     }
     const created = await ins.json();
-    return res.status(200).json({ product: Array.isArray(created) ? created[0] : created });
+    const saved = Array.isArray(created) ? created[0] : created;
+    if (delivery && saved && saved.id) {
+      const tablePrefix = process.env.SUPABASE_TABLE_PREFIX || '';
+      await fetch(`${url}/rest/v1/${tablePrefix}app_settings?on_conflict=key`, {
+        method: 'POST',
+        headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ key: `delivery:${saved.id}`, value: delivery }),
+      }).catch(() => null);
+    }
+    return res.status(200).json({ product: saved });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }

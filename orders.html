@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>طلباتي — LOKA</title>
+<style>
+:root{--bg:#140b1f;--card:#1f1530;--line:#3a2a4f;--gold:#f5bd45;--text:#f4eefb;--muted:#b9a8cf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);gap:12px}
+.logo{font-weight:800;letter-spacing:2px;color:var(--gold);font-size:20px}
+.lang{background:#2b1f3f;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+main{max-width:920px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:24px;margin:0 0 6px}
+.hint{color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.7}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .label{color:var(--muted);font-size:13px;margin-bottom:6px}
+.card .value{font-size:22px;font-weight:800;color:var(--gold)}
+.row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.row .top{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin-bottom:8px}
+.row .meta{color:var(--muted);font-size:13px;line-height:1.9}
+.row .money{color:var(--gold);font-weight:800}
+.empty{color:var(--muted);font-size:14px}
+button.primary{background:var(--gold);color:#20122f;border:0;border-radius:12px;padding:12px 18px;font-weight:800;cursor:pointer}
+#status{margin:14px 0;font-size:14px;color:var(--muted);line-height:1.8}
+a{color:var(--gold)}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:24px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">LOKA</div>
+ <button class="lang" id="langBtn" onclick="toggleLang()">English</button>
+</header>
+<main>
+ <h1 id="title">طلباتي</h1>
+ <p class="hint" id="subtitle">الطلبات اللي اتباعت من منتجاتك، ونصيبك من كل بيعة بعد عمولة المنصة ١٠٪.</p>
+ <div id="status"></div>
+ <div class="grid" id="grid"></div>
+ <div id="list"></div>
+</main>
+<footer><div class="logo">LOKA</div><p id="footNote">بنسجل اسم مستخدم Pi بس عند تسجيل الدخول، ومفيش أي بيانات تانية.</p></footer>
+<script>
+const T={
+ ar:{title:"طلباتي",subtitle:"الطلبات اللي اتباعت من منتجاتك، ونصيبك من كل بيعة بعد عمولة المنصة ١٠٪.",lang:"English",
+  signin:"سجّل الدخول بـ Pi عشان تشوف طلباتك.",signing:"جارٍ تسجيل الدخول...",needBrowser:"افتح الصفحة من جوه Pi Browser عشان تسجل الدخول.",
+  loading:"جارٍ تحميل الطلبات...",none:"مفيش طلبات على منتجاتك لسه.",failed:"تعذر تحميل الطلبات. جرّب تاني.",
+  count:"عدد الطلبات",gross:"إجمالي المبيعات",fee:"عمولة المنصة",net:"نصيبك",
+  buyer:"المشتري",qty:"الكمية",amount:"المبلغ",paid:"مدفوع",product:"المنتج",when:"التاريخ",
+  foot:"بنسجل اسم مستخدم Pi بس عند تسجيل الدخول، ومفيش أي بيانات تانية."},
+ en:{title:"My orders",subtitle:"Orders placed on your products, and your share of each sale after the 10% platform fee.",lang:"عربي",
+  signin:"Sign in with Pi to see your orders.",signing:"Signing in...",needBrowser:"Open this page inside Pi Browser to sign in.",
+  loading:"Loading orders...",none:"No orders on your products yet.",failed:"Could not load the orders. Try again.",
+  count:"Orders",gross:"Total sales",fee:"Platform fee",net:"Your share",
+  buyer:"Buyer",qty:"Qty",amount:"Amount",paid:"paid",product:"Product",when:"Date",
+  foot:"We only store your Pi username when you sign in — no other data."}
+};
+let LANG="ar";
+try{ LANG = localStorage.getItem("loka_lang")==="en" ? "en" : "ar"; }catch(e){}
+
+function t(k){ return (T[LANG]&&T[LANG][k]) || k; }
+function esc(v){ return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function money(n){ return Number(n||0).toFixed(2); }
+
+function applyLang(){
+ document.documentElement.lang = LANG==="en" ? "en" : "ar";
+ document.documentElement.dir = LANG==="en" ? "ltr" : "rtl";
+ document.getElementById("langBtn").textContent = t("lang");
+ document.getElementById("title").textContent = t("title");
+ document.getElementById("subtitle").textContent = t("subtitle");
+ document.getElementById("footNote").textContent = t("foot");
+ document.title = t("title")+" — LOKA";
+ if(state.data) render(state.data);
+}
+function toggleLang(){ LANG = LANG==="en"?"ar":"en"; try{ localStorage.setItem("loka_lang",LANG); }catch(e){} applyLang(); }
+
+const state={token:null,data:null};
+const statusEl=document.getElementById("status");
+
+async function piLogin(){
+ if(!window.Pi) return null;
+ try{
+  await window.Pi.init({version:"2.0",sandbox:false});
+  const auth=await Promise.race([
+   window.Pi.authenticate(["username"],function(){}),
+   new Promise(function(res){ setTimeout(function(){ res(null); },9000); })
+  ]);
+  if(auth&&auth.accessToken) return auth.accessToken;
+ }catch(e){ console.error("Pi login:",e); }
+ return null;
+}
+
+function render(data){
+ const s=data.totals||{};
+ document.getElementById("grid").innerHTML=
+  card(t("count"),String(s.count||0))+
+  card(t("gross"),money(s.gross)+" Pi")+
+  card(t("fee")+" "+(data.fee_percent||10)+"%",money(s.fee)+" Pi")+
+  card(t("net"),money(s.net)+" Pi");
+ const list=Array.isArray(data.orders)?data.orders:[];
+ document.getElementById("list").innerHTML = list.length ? list.map(function(o){
+  const when=o.created_at? new Date(o.created_at).toLocaleString(LANG==="en"?"en-GB":"ar-EG"):"";
+  return '<div class="row"><div class="top"><span>'+esc(o.product_name||("#"+o.product_id))+'</span><span class="money">'+money(o.net)+' Pi</span></div>'
+   +'<div class="meta">'+t("buyer")+': '+esc(o.buyer||"—")+' · '+t("qty")+': '+esc(o.quantity)+'</div>'
+   +'<div class="meta">'+t("amount")+': '+money(o.amount)+' Pi · '+esc(t("paid"))+' · '+esc(when)+'</div></div>';
+ }).join("") : '<div class="empty">'+esc(t("none"))+'</div>';
+}
+function card(label,value){ return '<div class="card"><div class="label">'+esc(label)+'</div><div class="value">'+esc(value)+'</div></div>'; }
+
+async function start(){
+ applyLang();
+ statusEl.textContent=t("signing");
+ state.token=await piLogin();
+ if(!state.token){
+  statusEl.innerHTML=esc(t("signin"))+' <span style="display:block;margin-top:6px">'+esc(t("needBrowser"))+'</span>';
+  return;
+ }
+ statusEl.textContent=t("loading");
+ try{
+  const r=await fetch("/api/seller",{headers:{Authorization:"Bearer "+state.token}});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  state.data=await r.json();
+  statusEl.textContent="";
+  render(state.data);
+ }catch(e){
+  statusEl.textContent=t("failed");
+ }
+}
+if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",start); } else { start(); }
+</script>
+</body>
+</html>

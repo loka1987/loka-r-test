@@ -40,7 +40,7 @@ async function loadCatalog(ids) {
   if (!env || !ids.length) return null;
   const list = ids.map((id) => Number(id)).filter((n) => Number.isFinite(n)).join(',');
   if (!list) return null;
-  const r = await fetch(`${env.url}/rest/v1/${P}products?select=id,price,seller_uid,seller_name,status,category&id=in.(${list})`, {
+  const r = await fetch(`${env.url}/rest/v1/${P}products?select=id,price,seller_uid,seller_name,status,category,name&id=in.(${list})`, {
     headers: dbHeaders(env.key),
   });
   if (!r.ok) return null;
@@ -149,6 +149,30 @@ async function luckDelivery(env, payment, items) {
   return { index: idx, ar: pair.ar, en: pair.en, repeat: false };
 }
 
+
+// What the buyer gets for a normal product: the seller's delivery text
+// (a link, a code or the content itself) kept in app_settings as "delivery:<id>".
+async function itemDelivery(env, items) {
+  const headers = { apikey: env.key, Authorization: `Bearer ${env.key}` };
+  const ids = [...new Set((items || []).map((it) => Number(it && it.id)).filter((n) => Number.isFinite(n)))];
+  if (!ids.length) return [];
+  const catalog = await loadCatalog(ids);
+  const out = [];
+  for (const id of ids) {
+    const product = catalog && catalog[id];
+    if (!product) continue;
+    if (isLuckCategory(product.category)) continue;
+    let text = '';
+    try {
+      const r = await fetch(`${env.url}/rest/v1/${tableName('app_settings')}?select=value&key=eq.${encodeURIComponent('delivery:' + id)}&limit=1`, { headers });
+      const rows = r.ok ? await r.json() : [];
+      text = rows && rows[0] ? String(rows[0].value || '') : '';
+    } catch (e) { text = ''; }
+    out.push({ product_id: id, name: product.name || null, seller_name: product.seller_name || null, text });
+  }
+  return out;
+}
+
 export async function grantForPayment(payment, user) {
   const expected = await expectedAmount(payment && payment.metadata);
   const amount = Number(payment && payment.amount);
@@ -168,7 +192,8 @@ export async function grantForPayment(payment, user) {
   const order = await recordOrder({ payment, user, items, amount }).catch((e) => ({ skipped: false, detail: e.message }));
   const env = storeEnv();
   const luck = env ? await luckDelivery(env, payment, items).catch(() => null) : null;
-  return { granted: true, amount, expected, products, username, order, luck };
+  const delivery = env ? await itemDelivery(env, items).catch(() => []) : [];
+  return { granted: true, amount, expected, products, username, order, luck, delivery };
 }
 
 export default async function handler(req, res) {
@@ -231,6 +256,7 @@ export default async function handler(req, res) {
       expected: result.expected,
       products: result.products,
       luck: result.luck || null,
+      delivery: result.delivery || [],
       username: result.username || null,
       order: result.order || null,
     });

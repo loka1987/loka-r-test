@@ -57,6 +57,8 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-t
   <textarea id="description" maxlength="800" required placeholder="اكتب اللي المشتري بياخده بالظبط، وليه يشتريه منك"></textarea>
   <label for="details">تفاصيل (اختياري)</label>
   <input id="details" maxlength="200" placeholder="مثال: المقاس، الصيغة، مدة التسليم">
+  <label for="delivery">التسليم (اختياري)</label>
+  <textarea id="delivery" maxlength="1000" placeholder="لينك أو كود أو محتوى — المشتري بيشوفه بعد الدفع بس"></textarea>
   <label for="price">السعر بالـPi</label>
   <input id="price" type="number" min="0.01" max="1000" step="0.01" required placeholder="1">
   <label for="category">القسم</label>
@@ -184,6 +186,8 @@ const LOKA_EN = {
  "اسم المنتج":"Product name",
  "الوصف":"Description",
  "تفاصيل (اختياري)":"Details (optional)",
+ "التسليم (اختياري)":"Delivery (optional)",
+ "لينك أو كود أو محتوى — المشتري بيشوفه بعد الدفع بس":"A link, a code or the content — the buyer sees it after paying",
  "السعر بالـPi":"Price in Pi",
  "القسم":"Category",
  "صورة المنتج (مطلوبة)":"Product image (required)",
@@ -439,6 +443,7 @@ async function submitProduct(event) {
     name: document.getElementById("name").value,
     description: document.getElementById("description").value,
     details: document.getElementById("details").value,
+    delivery: document.getElementById("delivery").value,
     price: Number(document.getElementById("price").value),
     category: document.getElementById("category").value,
     image: imageData

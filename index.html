@@ -70,6 +70,11 @@ section{padding:30px 6%}
 footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #382b4d;font-size:13px}
 @media(max-width:600px){header{padding:12px 4%;gap:10px}.hero h1{font-size:30px}section{padding:25px 4%}.logo{font-size:22px;letter-spacing:2px}.header-actions{gap:8px}.lang{font-size:12px;padding:8px 10px}#loginButton{padding:10px 12px;font-size:13px}}
 .order{margin-top:16px;padding:16px;border:1px solid #49385c;border-radius:12px;background:#241b36}
+.delivery{margin-top:14px;border-top:1px solid #49385c;padding-top:12px}
+.delivery h3{margin:0 0 10px;font-size:16px}
+.delivery-item{background:#2b2140;border:1px solid #49385c;border-radius:12px;padding:12px;margin-top:10px}
+.delivery-name{font-weight:800;color:#f5bd45;margin-bottom:6px;font-size:14px}
+.delivery-text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.7}
 .order h3{margin:0 0 10px;color:var(--gold);font-size:17px}
 .order-line{font-size:14px;color:#d1c6df;line-height:1.9;overflow-wrap:anywhere}
 .order .primary{width:100%;margin-top:12px}
@@ -186,6 +191,7 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
  <div class="logo">LOKA</div>
  <p>LOKA — سوق إلكتروني</p>
  <p class="privacy">بنسجل اسم مستخدم Pi بس عند تسجيل الدخول، ومفيش أي بيانات تانية.</p>
+ <p><a href="/orders" style="color:#f5bd45">طلباتي (للبايع)</a></p>
  <p>© 2026 LOKA</p>
 </footer>
 
@@ -200,6 +206,7 @@ const LOKA_EN = {
  "LOKA — سوق إلكتروني":"LOKA — Marketplace",
  "بيع أي حاجة":"Sell anything",
  "تسجيل الدخول بـ Pi":"Sign in with Pi",
+ "طلباتي (للبايع)":"My orders (seller)",
  "مفيش تقييمات لسه":"No ratings yet",
  "قيّم التطبيق":"Rate the app",
  "عدّل تقييمك":"Edit your rating",
@@ -838,6 +845,24 @@ async function payWithPi(){
       const line=LOKA_LANG==="en"?(result.luck.en||result.luck.ar):(result.luck.ar||result.luck.en);
       const title=LOKA_LANG==="en"?"Today's luck":"حظك اليوم";
       if(box){ box.hidden=false; box.innerHTML='<div class="luck-card">'+LUCK_SPARKS+LUCK_HEART+'<p class="luck-msg">'+line+'</p></div><h3 style="margin-top:14px">'+title+'</h3>'; }
+     }
+     if(Array.isArray(result.delivery)&&result.delivery.length){
+      const box=document.getElementById("orderBox");
+      const items=result.delivery.filter(function(d){return d&&String(d.text||"").trim();});
+      if(box&&items.length){
+       box.hidden=false;
+       let html='<div class="delivery"><h3>'+(LOKA_LANG==="en"?"Your item":"منتجك")+'</h3>';
+       items.forEach(function(d){
+        const raw=String(d.text||"").trim();
+        const isLink=/^https?:\/\/\S+$/i.test(raw);
+        const body=isLink
+          ? '<a href="'+escapeHTML(raw)+'" target="_blank" rel="noopener" style="word-break:break-all">'+escapeHTML(raw)+'</a>'
+          : '<div class="delivery-text">'+escapeHTML(raw)+'</div>';
+        html+='<div class="delivery-item"><div class="delivery-name">'+escapeHTML(d.name||"")+'</div>'+body+'</div>';
+       });
+       html+='<div class="note">'+(LOKA_LANG==="en"?"Keep this page open or copy it now.":"احفظ الرسالة دي أو انسخها دلوقتي.")+'</div></div>';
+       box.insertAdjacentHTML("beforeend",html);
+      }
      }
      cart=[];
      saveCart();
