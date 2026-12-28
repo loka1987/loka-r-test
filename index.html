@@ -16,7 +16,11 @@
 :root{--gold:#f5bd45;--purple:#54218a;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 6%;background:#19122a;border-bottom:1px solid #38294d}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;row-gap:10px;padding:16px 6%;background:#19122a;border-bottom:1px solid #38294d}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;flex:1 1 auto;flex-wrap:wrap;row-gap:8px}
+.logo{flex:0 0 auto}
+a.logo{text-decoration:none;display:inline-block}
+#loginButton{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .logo{font-size:27px;font-weight:900;color:var(--gold);letter-spacing:3px}
 button{cursor:pointer;border:0;border-radius:10px;font-weight:bold;padding:12px}
 button:disabled{opacity:.5;cursor:not-allowed}
@@ -44,8 +48,7 @@ section{padding:30px 6%}
 .pay{width:100%;margin-top:15px;font-size:16px}
 #status{color:var(--muted);font-size:14px;margin-top:14px;line-height:1.8;overflow-wrap:anywhere}
 footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #382b4d;font-size:13px}
-@media(max-width:600px){header{padding:14px 4%}.hero h1{font-size:30px}section{padding:25px 4%}}
-#loginButton{min-width:132px;white-space:nowrap}
+@media(max-width:600px){header{padding:12px 4%;gap:10px}.hero h1{font-size:30px}section{padding:25px 4%}.logo{font-size:22px;letter-spacing:2px}.header-actions{gap:8px}.lang{font-size:12px;padding:8px 10px}#loginButton{padding:10px 12px;font-size:13px}}
 .order{margin-top:16px;padding:16px;border:1px solid #49385c;border-radius:12px;background:#241b36}
 .order h3{margin:0 0 10px;color:var(--gold);font-size:17px}
 .order-line{font-size:14px;color:#d1c6df;line-height:1.9;overflow-wrap:anywhere}
@@ -85,10 +88,9 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 
 <header>
  <div class="logo">LOKA</div>
- <div style="display:flex;gap:10px;align-items:center">
-  <a class="sell-link" href="/sell">بيع أي حاجة</a>
+ <div class="header-actions">
   <button id="langToggle" class="lang" onclick="lokaToggle()">English</button>
-  <button class="login" id="loginButton" onclick="loginPi()">تسجيل الدخول بـ Pi</button>
+  <button class="login" id="loginButton" data-i18n-skip onclick="loginPi()">تسجيل الدخول بـ Pi</button>
  </div>
 </header>
 
@@ -328,6 +330,7 @@ let LOKA_BUSY = false;
 const LOKA_ORIG = new WeakMap();
 
 function lokaNodeText(node){
+ if(node.parentElement && node.parentElement.closest && node.parentElement.closest("[data-i18n-skip]")) return;
  const orig = LOKA_ORIG.has(node) ? LOKA_ORIG.get(node) : node.nodeValue;
  if(!LOKA_ORIG.has(node)) LOKA_ORIG.set(node, node.nodeValue);
  if(LOKA_LANG !== "en"){ if(node.nodeValue !== orig) node.nodeValue = orig; return; }
@@ -357,6 +360,8 @@ function lokaApply(){
  if(tOrig) document.title = LOKA_LANG === "en" ? (LOKA_EN[tOrig.trim()] || tOrig) : tOrig;
  const btn = document.getElementById("langToggle");
  if(btn) btn.textContent = LOKA_LANG === "ar" ? "English" : "عربي";
+ const lb = document.getElementById("loginButton");
+ if(lb && lb.dataset.state !== "user" && !lb.disabled) lb.textContent = LOKA_LANG === "en" ? "Sign in with Pi" : "تسجيل الدخول بـ Pi";
  LOKA_BUSY = false;
 }
 
@@ -655,7 +660,7 @@ async function loginPi(){
   return;
  }
  const button=document.getElementById("loginButton");
- button.disabled=true;button.textContent="جارٍ تسجيل الدخول...";const authTimer=setTimeout(()=>{if(piUser)return;const b=document.getElementById("loginButton");b.disabled=false;b.textContent="تسجيل الدخول بـ Pi";document.getElementById("status").innerHTML=`<div>افتح اللينك من جوه Pi Browser</div><div><a href="https://loka.pinet.com" style="color:#f5bd45">loka.pinet.com</a></div>`;},8000);
+ button.disabled=true;button.textContent="جارٍ تسجيل الدخول...";const authTimer=setTimeout(()=>{if(piUser)return;const b=document.getElementById("loginButton");b.disabled=false;b.dataset.state="";b.removeAttribute("dir");b.removeAttribute("title");b.textContent=(LOKA_LANG==="en"?"Sign in with Pi":"تسجيل الدخول بـ Pi");document.getElementById("status").innerHTML=`<div>افتح اللينك من جوه Pi Browser</div><div><a href="https://loka.pinet.com" style="color:#f5bd45">loka.pinet.com</a></div>`;},8000);
  try{
   const auth=await window.Pi.authenticate(
    ["username","payments"],
@@ -666,14 +671,14 @@ async function loginPi(){
   }
   piUser=auth.user;
   piAccessToken=auth.accessToken;
-  button.textContent="مرحباً "+piUser.username;clearTimeout(authTimer);
+  button.dataset.state="user";button.textContent=piUser.username;button.setAttribute("dir","ltr");button.title="Pi: "+piUser.username;clearTimeout(authTimer);
   setStatus("تم تسجيل الدخول بحساب Pi بنجاح.");
   trackLogin();
   loadReviews();
   resolveIncomplete();
  }catch(error){
   console.error("Pi login:",error);
-  button.textContent="تسجيل الدخول بـ Pi";clearTimeout(authTimer);setStatus("فشل تسجيل الدخول: "+error.message);
+  button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=(LOKA_LANG==="en"?"Sign in with Pi":"تسجيل الدخول بـ Pi");clearTimeout(authTimer);setStatus("فشل تسجيل الدخول: "+error.message);
  }finally{
   if(!piUser)button.disabled=false;
  }

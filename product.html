@@ -11,7 +11,12 @@
 :root{--gold:#f5bd45;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 6%;background:#19122a;border-bottom:1px solid #38294d}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;row-gap:10px;padding:16px 6%;background:#19122a;border-bottom:1px solid #38294d}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;flex:1 1 auto;flex-wrap:wrap;row-gap:8px}
+.logo{flex:0 0 auto}
+a.logo{text-decoration:none;display:inline-block}
+#loginButton{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){header{padding:12px 4%;gap:10px}.logo{font-size:22px;letter-spacing:2px}.header-actions{gap:8px}.lang{font-size:12px;padding:8px 10px}#loginButton{padding:10px 12px;font-size:13px}}
 .logo{font-size:27px;font-weight:900;color:var(--gold);letter-spacing:3px}
 button{cursor:pointer;border:0;border-radius:10px;font-weight:bold;padding:12px}
 button:disabled{opacity:.5;cursor:not-allowed}
@@ -51,11 +56,10 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 <body>
 <div class="testnet-badge">بيئة تجريبية — Testnet</div>
 <header>
- <div class="logo">LOKA</div>
- <div style="display:flex;gap:10px;align-items:center">
-  <a href="/" style="font-size:14px;text-decoration:none;white-space:nowrap">الرئيسية</a>
+ <a class="logo" href="/">LOKA</a>
+ <div class="header-actions">
   <button id="langToggle" class="lang" onclick="lokaToggle()">English</button>
-  <button class="login" id="loginButton" onclick="loginPi()">تسجيل الدخول بـ Pi</button>
+  <button class="login" id="loginButton" data-i18n-skip onclick="loginPi()">تسجيل الدخول بـ Pi</button>
  </div>
 </header>
 
@@ -231,6 +235,7 @@ let LOKA_BUSY = false;
 const LOKA_ORIG = new WeakMap();
 
 function lokaNodeText(node){
+ if(node.parentElement && node.parentElement.closest && node.parentElement.closest("[data-i18n-skip]")) return;
  const orig = LOKA_ORIG.has(node) ? LOKA_ORIG.get(node) : node.nodeValue;
  if(!LOKA_ORIG.has(node)) LOKA_ORIG.set(node, node.nodeValue);
  if(LOKA_LANG !== "en"){ if(node.nodeValue !== orig) node.nodeValue = orig; return; }
@@ -260,6 +265,8 @@ function lokaApply(){
  if(tOrig) document.title = LOKA_LANG === "en" ? (LOKA_EN[tOrig.trim()] || tOrig) : tOrig;
  const btn = document.getElementById("langToggle");
  if(btn) btn.textContent = LOKA_LANG === "ar" ? "English" : "عربي";
+ const lb = document.getElementById("loginButton");
+ if(lb && lb.dataset.state !== "user" && !lb.disabled) lb.textContent = LOKA_LANG === "en" ? "Sign in with Pi" : "تسجيل الدخول بـ Pi";
  LOKA_BUSY = false;
 }
 
@@ -315,16 +322,16 @@ async function loginPi(){
  if(piUser||!piSdkReady)return;
  const button=document.getElementById("loginButton");
  button.disabled=true;button.textContent="جارٍ تسجيل الدخول...";
- const timer=setTimeout(function(){ if(piUser)return; button.disabled=false; button.textContent="تسجيل الدخول بـ Pi"; },8000);
+ const timer=setTimeout(function(){ if(piUser)return; button.disabled=false; button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=(LOKA_LANG==="en"?"Sign in with Pi":"تسجيل الدخول بـ Pi"); },8000);
  try{
   const auth=await window.Pi.authenticate(["username","payments"],function(){});
   if(!auth||!auth.user||!auth.accessToken)throw new Error("بيانات تسجيل الدخول غير مكتملة.");
   piUser=auth.user; piAccessToken=auth.accessToken;
-  button.textContent="مرحباً "+piUser.username; clearTimeout(timer);
+  button.dataset.state="user";button.textContent=piUser.username;button.setAttribute("dir","ltr");button.title="Pi: "+piUser.username; clearTimeout(timer);
   trackLogin();
   await load();
  }catch(error){
-  console.error("Pi login:",error); button.textContent="تسجيل الدخول بـ Pi"; clearTimeout(timer); button.disabled=false;
+  console.error("Pi login:",error); button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=(LOKA_LANG==="en"?"Sign in with Pi":"تسجيل الدخول بـ Pi"); clearTimeout(timer); button.disabled=false;
  }
 }
 
