@@ -93,7 +93,7 @@
       "reviews.one": "{n} تقييم",
       "reviews.many": "{n} تقييم",
 
-      "cart.title": "🛒 سلة المشتريات",
+      "cart.title": "سلة المشتريات",
       "cart.empty": "السلة فارغة",
       "cart.total": "الإجمالي:",
       "cart.note": "الأسعار بالـPi وبتتحدّث مع سعر السوق.",
@@ -332,7 +332,7 @@
       "reviews.one": "{n} review",
       "reviews.many": "{n} reviews",
 
-      "cart.title": "🛒 Cart",
+      "cart.title": "Cart",
       "cart.empty": "Your cart is empty",
       "cart.total": "Total:",
       "cart.note": "Prices are in Pi and follow the market rate.",

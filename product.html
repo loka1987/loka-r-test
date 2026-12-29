@@ -167,16 +167,67 @@ async function initPi(){
  try{ await window.Pi.init({version:"2.0",sandbox:isSandbox()}); piSdkReady=true; }catch(error){ console.error("Pi init:",error); }
 }
 
+const SESSION_KEY="loka_pi_session";
+
+function saveSession(auth){
+ try{
+  localStorage.setItem(SESSION_KEY,JSON.stringify({token:auth.accessToken,username:(auth.user&&auth.user.username)||"",uid:(auth.user&&auth.user.uid)||"",at:Date.now()}));
+ }catch(error){ console.warn("session save:",error); }
+}
+
+function loadSession(){
+ try{
+  const raw=localStorage.getItem(SESSION_KEY);
+  if(!raw) return null;
+  const saved=JSON.parse(raw);
+  return saved&&saved.token?saved:null;
+ }catch(error){ return null; }
+}
+
+function clearSession(){
+ try{ localStorage.removeItem(SESSION_KEY); }catch(error){}
+}
+
+function paintSignedIn(){
+ const button=document.getElementById("loginButton");
+ if(!button||!piUser) return;
+ button.disabled=false;
+ button.dataset.state="user";
+ button.textContent=piUser.username||"Pi";
+ button.setAttribute("dir","ltr");
+ button.title="Pi: "+(piUser.username||"");
+}
+
+/* A saved session only counts once the server has checked it with Pi. */
+async function restoreSession(){
+ const saved=loadSession();
+ if(!saved) return false;
+ try{
+  const response=await fetch("/api/stats?op=session",{headers:{Authorization:"Bearer "+saved.token}});
+  if(!response.ok) throw new Error("invalid session");
+  const data=await response.json();
+  if(!data||data.valid!==true) throw new Error("invalid session");
+  piUser={username:(data.user&&data.user.username)||saved.username||"",uid:(data.user&&data.user.uid)||saved.uid||""};
+  piAccessToken=saved.token;
+  paintSignedIn();
+  return true;
+ }catch(error){
+  clearSession();
+  return false;
+ }
+}
+
 async function loginPi(){
  if(piUser||!piSdkReady)return;
  const button=document.getElementById("loginButton");
  button.disabled=true;button.textContent=t("nav.signingIn");
- const timer=setTimeout(function(){ if(piUser)return; button.disabled=false; button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn"); },8000);
+ const timer=setTimeout(function(){ if(piUser)return; button.disabled=false; button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn"); },4000);
  try{
   const auth=await window.Pi.authenticate(["username","payments"],function(){});
   if(!auth||!auth.user||!auth.accessToken)throw new Error(t("auth.incomplete"));
   piUser=auth.user; piAccessToken=auth.accessToken;
-  button.dataset.state="user";button.textContent=piUser.username;button.setAttribute("dir","ltr");button.title="Pi: "+piUser.username; clearTimeout(timer);
+  saveSession(auth);
+  clearTimeout(timer); paintSignedIn();
   trackLogin();
   await load();
  }catch(error){
@@ -342,9 +393,9 @@ function buyNow(){
 document.getElementById("body").innerHTML='<p class="meta">'+escapeHTML(t("product.loading"))+'</p>';
 
 if(document.readyState==="loading"){
- document.addEventListener("DOMContentLoaded",function(){ Loka.resolveNetwork().then(initPi).then(function(){ trackVisit(); load(); loginPi(); }); });
+ document.addEventListener("DOMContentLoaded",function(){ Loka.resolveNetwork().then(initPi).then(restoreSession).then(function(){ trackVisit(); load(); }); });
 }else{
- Loka.resolveNetwork().then(initPi).then(function(){ trackVisit(); load(); loginPi(); });
+ Loka.resolveNetwork().then(initPi).then(restoreSession).then(function(){ trackVisit(); load(); });
 }
 </script>
 </body>
