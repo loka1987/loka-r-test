@@ -35,6 +35,7 @@ Copy `sample.env` and fill it in. Set the same values in the Vercel project
 | `SUPABASE_TABLE_PREFIX` | `test_` on testnet, empty on mainnet |
 | `PI_SECRET_KEY` | Pi Developer Portal → the app's Server API Key |
 | `PI_NETWORK` | `testnet` or `mainnet`, drives the banner and `/api/stats?op=network` |
+| `SUPABASE_STORAGE_BUCKET` | `products_test` on testnet, `products` on mainnet |
 | `OWNER_USERNAMES` | Comma-separated Pi usernames allowed to list products and open `/orders` |
 
 `PI_WALLET_PRIVATE_SEED` is read only by `lib/payout.js`, which nothing imports:

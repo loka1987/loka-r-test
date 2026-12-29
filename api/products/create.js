@@ -10,6 +10,11 @@ import { isOwner } from '../../lib/owner.js';
 const CATEGORIES = ['Digital', 'Services', 'Design', 'Other'];
 const MAX_IMAGE_BYTES = 400 * 1024;
 
+/* Testnet and mainnet share one Supabase project for now, so their images would
+   land in one public bucket. SUPABASE_STORAGE_BUCKET keeps them apart: testnet
+   points at its own bucket, mainnet keeps the default. */
+const BUCKET = (process.env.SUPABASE_STORAGE_BUCKET || 'products').trim() || 'products';
+
 // Simple keyword screen. It is a first pass, not a substitute for the daily review.
 const BLOCKED = [
   'سياسة', 'سياسي', 'انتخابات', 'دين', 'ديني', 'إسلام', 'مسيحية', 'يهودية', 'فتوى', 'جهاد',
@@ -106,7 +111,7 @@ export default async function handler(req, res) {
       const bytes = Buffer.from(match[3], 'base64');
       if (bytes.length > MAX_IMAGE_BYTES) return res.status(400).json({ code: 'image_too_large' });
       const path = `${user.uid}/${Date.now()}.${ext}`;
-      const up = await fetch(`${url}/storage/v1/object/products/${path}`, {
+      const up = await fetch(`${url}/storage/v1/object/${BUCKET}/${path}`, {
         method: 'POST',
         headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': mime, 'x-upsert': 'false' },
         body: bytes,
@@ -114,7 +119,7 @@ export default async function handler(req, res) {
       if (!up.ok) {
         return res.status(502).json({ code: 'image_upload_failed' });
       }
-      imageUrl = `${url}/storage/v1/object/public/products/${path}`;
+      imageUrl = `${url}/storage/v1/object/public/${BUCKET}/${path}`;
     }
 
     const row = {
