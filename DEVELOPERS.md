@@ -4,20 +4,27 @@ Loka is a store that sells digital products for Pi: a static site plus a handful
 of Vercel functions, with Supabase as the database. There is no framework and no
 bundler; the pages are plain HTML with one shared translation layer (`i18n.js`).
 
-## Two deployments, one database
+## Two deployments, two databases
+
+Since 2026-12-29 testnet has its own Supabase project (`loka-test`), so a bug in
+one deployment cannot read or change the other's data. The prefix stays anyway:
+it is what the code and the migrations are written against, and it keeps the two
+schemas identical in shape.
 
 | | Testnet | Mainnet |
 | --- | --- | --- |
 | Repo | `loka1987/loka-r-test` | `loka1987/loka-r-mainnet` |
 | URL | `loka-r-test.vercel.app` | the live store |
+| Supabase project | `loka-test` (its own) | `loka` |
 | `SUPABASE_TABLE_PREFIX` | `test_` | *(empty)* |
 | `PI_NETWORK` | `testnet` | `mainnet` |
 | `config.js` → `LOKA_NETWORK` | `"testnet"` | `"mainnet"` |
 
-The prefix is not decoration. Both deployments read one Supabase project, so a
-query without the prefix silently reads production tables. Every table access
-goes through `tableName()` / `SUPABASE_TABLE_PREFIX` for that reason, and the
-product ids differ between the two environments.
+The prefix is not decoration. The code, the migrations and the tables are all
+written with it, and while the two deployments lived in one project a query
+without it silently read production tables. Every table access still goes through
+`tableName()` / `SUPABASE_TABLE_PREFIX`, and the product ids differ between the
+two environments.
 
 **Mainnet is frozen unless the owner says otherwise.** Do not push to the mainnet
 repo, deploy it, or run mainnet migrations on your own initiative.

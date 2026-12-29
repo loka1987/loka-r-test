@@ -11,7 +11,8 @@ repo instead of from memory.
 
 ## The prefix
 
-Testnet and mainnet share one Supabase project, so every table name is prefixed:
+Every table name carries a prefix. Testnet runs on its own project (`loka-test`)
+with `test_`, mainnet on `loka` with no prefix:
 
 | Environment | Prefix | Example table |
 | --- | --- | --- |
