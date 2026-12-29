@@ -7,7 +7,7 @@
 <title data-i18n="page.stats.title">LOKA</title>
 <meta name="robots" content="noindex">
 <script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
-<script>window.LOKA_TESTNET=true;</script>
+<script src="/config.js"></script>
 <script src="/i18n.js"></script>
 <style>
 :root{--gold:#f5bd45;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
@@ -31,7 +31,7 @@ p.hint{color:var(--muted);font-size:14px;margin:0 0 20px}
 </head>
 
 <body>
-<div class="testnet-badge" data-i18n="testnet.badge"></div>
+<div id="netBanner" class="testnet-badge" data-i18n="testnet.badge" hidden></div>
 <div id="app">
  <div style="text-align:start"><button id="langToggle" class="lang" onclick="lokaToggle()" data-i18n="lang.switch"></button></div>
  <h1 data-i18n="stats.title"></h1>
@@ -50,7 +50,7 @@ function lokaToggle(){ Loka.toggleLang(); }
 let lastSummary=null;
 window.LokaPage={ onLang:function(){ if(lastSummary) render(lastSummary); } };
 
-const PI_SANDBOX = true;
+function isSandbox(){ return window.LOKA_NETWORK === "testnet"; }
 let piAccessToken = null;
 
 function fmt(n){ return Number(n||0).toLocaleString("en-US"); }
@@ -71,7 +71,7 @@ function tokenFromUrl(){
 
 function lokaEnsureSandbox(){
  try{
-  if(!PI_SANDBOX) return false;
+  if(!isSandbox()) return false;
   if(new URLSearchParams(location.search).get("sandbox")==="true") return false;
   if(sessionStorage.getItem("loka_sandbox_redirect")==="1") return false;
   sessionStorage.setItem("loka_sandbox_redirect","1");
@@ -85,7 +85,7 @@ async function piLogin(){
  if(lokaEnsureSandbox()) return null;
  if(!window.Pi)return null;
  try{
-  await window.Pi.init({version:"2.0",sandbox:PI_SANDBOX});
+  await window.Pi.init({version:"2.0",sandbox:isSandbox()});
   const auth=await Promise.race([
    window.Pi.authenticate(["username"],function(){}),
    new Promise(function(resolve){ setTimeout(function(){ resolve(null); },9000); })
@@ -114,7 +114,7 @@ function render(data){
  render(data);
 }
 
-if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",start); } else { start(); }
+if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",function(){ Loka.resolveNetwork().then(start); }); } else { Loka.resolveNetwork().then(start); }
 </script>
 </body>
 </html>

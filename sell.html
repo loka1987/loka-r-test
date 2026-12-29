@@ -8,7 +8,7 @@
 <meta name="description" content="List your product or service on LOKA and sell it for Pi.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2354218a'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23f5bd45'>L</text></svg>">
 <script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
-<script>window.LOKA_TESTNET=true;</script>
+<script src="/config.js"></script>
 <script src="/i18n.js"></script>
 <style>
 :root{--gold:#f5bd45;--purple:#54218a;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
@@ -43,7 +43,7 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-t
 </head>
 
 <body>
-<div class="testnet-badge" data-i18n="testnet.badge"></div>
+<div id="netBanner" class="testnet-badge" data-i18n="testnet.badge" hidden></div>
 <header>
  <a class="logo" href="/" translate="no">LOKA</a>
  <div class="header-actions">
@@ -109,7 +109,7 @@ function trackLogin(){
 }
 
 
-const PI_SANDBOX = true;
+function isSandbox(){ return window.LOKA_NETWORK === "testnet"; }
 const API_CREATE = "/api/products/create";
 
 let piUser = null;
@@ -152,7 +152,7 @@ function lokaEnsureSandbox(){
  /* The Pi SDK decides sandbox mode from ?sandbox=true or the Pi Browser ancestor origin,
     not from init({sandbox}). A testnet app opened by URL needs the query flag once. */
  try{
-  if(!PI_SANDBOX) return false;
+  if(!isSandbox()) return false;
   if(new URLSearchParams(location.search).get("sandbox")==="true") return false;
   if(sessionStorage.getItem("loka_sandbox_redirect")==="1") return false;
   sessionStorage.setItem("loka_sandbox_redirect","1");
@@ -168,7 +168,7 @@ function initPi() {
     setStatus(t("sell.needBrowser"));
     return;
   }
-  window.Pi.init({ version: "2.0", sandbox: PI_SANDBOX }).then(() => {
+  window.Pi.init({ version: "2.0", sandbox: isSandbox() }).then(() => {
     piSdkReady = true;
     loginPi();
   }).catch((error) => {
@@ -288,9 +288,9 @@ async function submitProduct(event) {
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", function () { initPi(); });
+  document.addEventListener("DOMContentLoaded", function () { Loka.resolveNetwork().then(initPi); });
 } else {
-  initPi();
+  Loka.resolveNetwork().then(initPi);
 }
 
 trackVisit();

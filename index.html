@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://loka-r-mainnet.vercel.app/">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2354218a'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23f5bd45'>L</text></svg>">
 <script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
-<script>window.LOKA_TESTNET=true;</script>
+<script src="/config.js"></script>
 <script src="/i18n.js"></script>
 <style>
 :root{--gold:#f5bd45;--purple:#54218a;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
@@ -113,7 +113,7 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 </head>
 
 <body>
-<div class="testnet-badge" data-i18n="testnet.badge"></div>
+<div id="netBanner" class="testnet-badge" data-i18n="testnet.badge" hidden></div>
 
 <header>
  <div class="logo" translate="no">LOKA</div>
@@ -212,7 +212,7 @@ window.LokaPage={ onLang:function(){
 }};
 
 /* Mainnet configuration */
-const PI_SANDBOX = true;
+function isSandbox(){ return window.LOKA_NETWORK === "testnet"; }
 const API_APPROVE = "/api/pi/approve";
 const API_COMPLETE = "/api/pi/complete";
 const API_INCOMPLETE = "/api/pi/incomplete";
@@ -383,7 +383,7 @@ function lokaEnsureSandbox(){
  /* The Pi SDK decides sandbox mode from ?sandbox=true or the Pi Browser ancestor origin,
     not from init({sandbox}). A testnet app opened by URL needs the query flag once. */
  try{
-  if(!PI_SANDBOX) return false;
+  if(!isSandbox()) return false;
   if(new URLSearchParams(location.search).get("sandbox")==="true") return false;
   if(sessionStorage.getItem("loka_sandbox_redirect")==="1") return false;
   sessionStorage.setItem("loka_sandbox_redirect","1");
@@ -400,7 +400,7 @@ async function initPi(){
   return;
  }
  try{
-  await window.Pi.init({version:"2.0",sandbox:PI_SANDBOX});
+  await window.Pi.init({version:"2.0",sandbox:isSandbox()});
   piSdkReady=true;
   /* Pi SDK ready: nothing to show */
  }catch(error){
@@ -753,7 +753,7 @@ function renderLuckBanner(){
  const sub=t("home.luck.banner",{price:Number(luck.price)});
  area.innerHTML='<section><a class="luck-banner" href="/product?id='+luck.id+'"><span class="luck-title">'+escapeHTML(title)+'</span><span class="luck-sub">'+escapeHTML(sub)+'</span></a></section>';
 }
-if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){initPi().then(()=>{trackVisit();loadReviews();loginPi();});});}else{initPi().then(()=>{trackVisit();loadReviews();loginPi();});}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){Loka.resolveNetwork().then(initPi).then(()=>{trackVisit();loadReviews();loginPi();});});}else{Loka.resolveNetwork().then(initPi).then(()=>{trackVisit();loadReviews();loginPi();});}
 </script>
 </body>
 </html>

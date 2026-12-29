@@ -526,7 +526,7 @@
     document.documentElement.lang = LANG;
     document.documentElement.dir = LANG === "ar" ? "rtl" : "ltr";
     var titleEl = document.querySelector("title[data-i18n]");
-    if (titleEl) document.title = t(titleEl.getAttribute("data-i18n")) + (window.LOKA_TESTNET ? " — Testnet" : "");
+    if (titleEl) document.title = t(titleEl.getAttribute("data-i18n")) + (window.LOKA_NETWORK === "testnet" ? " — Testnet" : "");
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       if (el.tagName === "TITLE") return;
       el.textContent = t(el.getAttribute("data-i18n"));
@@ -654,6 +654,26 @@
   }
 
   MSG.__ok = true;
+  function isSandbox() { return window.LOKA_NETWORK === "testnet"; }
+
+  function applyNetwork() {
+    var banner = document.getElementById("netBanner");
+    if (banner) banner.hidden = !isSandbox();
+    apply();
+  }
+
+  /* One source of truth: the network flag comes from /config.js and is confirmed by the
+     server env (PI_NETWORK). The payment flag, the banner and the page title all read it. */
+  function resolveNetwork() {
+    return fetch("/api/stats?op=config", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && (d.network === "testnet" || d.network === "mainnet")) window.LOKA_NETWORK = d.network;
+      })
+      .catch(function () {})
+      .then(applyNetwork);
+  }
+
   window.Loka = {
     t: t,
     count: count,
@@ -662,6 +682,9 @@
     setLang: setLang,
     toggleLang: toggleLang,
     apply: apply,
+    resolveNetwork: resolveNetwork,
+    applyNetwork: applyNetwork,
+    isSandbox: isSandbox,
     fmtDate: fmtDate,
     fmtNumber: fmtNumber,
     toast: toast,

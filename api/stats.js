@@ -136,7 +136,19 @@ async function summary(req, res) {
   }
 }
 
+/* Public: which network this deployment is. The page, the banner and the Pi payment flag
+   all read this one value, so the label can never disagree with the network in use. */
+function networkConfig(req, res) {
+  const raw = String(process.env.PI_NETWORK || '').trim().toLowerCase();
+  const network = raw === 'testnet' || raw === 'mainnet' ? raw : null;
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({ network });
+}
+
 export default async function handler(req, res) {
+  if (String((req.query && req.query.op) || '') === 'config') {
+    return networkConfig(req, res);
+  }
   const op = String((req.query && req.query.op) || '').toLowerCase();
   if (op === 'hit') return hit(req, res);
   if (op === 'login') return login(req, res);
