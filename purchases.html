@@ -103,7 +103,8 @@ function toggleDelivery(i,button){
  const box=row.querySelector(".delivery");
  if(!box.hidden){ box.hidden=true; button.textContent=Loka.t("purchases.show"); return; }
  const o=(lastOrders||[])[i]||{};
- const text=String(o.delivery||"").trim();
+ const luck=o.luck?String(Loka.lang==="en"?(o.luck.en||o.luck.ar):(o.luck.ar||o.luck.en)).trim():"";
+ const text=String(o.delivery||"").trim()||luck;
  box.textContent=text||Loka.t("purchases.noDelivery");
  box.classList.toggle("none",!text);
  box.hidden=false;

@@ -2,6 +2,7 @@
 // Reads only active products; the service key never reaches the browser.
 import { verifyUser } from '../pi/approve.js';
 import { isOwner } from '../../lib/owner.js';
+import { isLuckCategory, luckPair, loadLuckMessages } from '../../lib/luck.js';
 
 const FEE_PERCENT = 10; // the platform's share of every sale
 
@@ -132,7 +133,7 @@ async function myOrders(req, res) {
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
   try {
     const r = await fetch(
-      `${url}/rest/v1/${P}orders?select=id,payment_id,product_id,quantity,amount,total_amount,status,created_at&buyer_uid=eq.${encodeURIComponent(user.uid)}&order=created_at.desc&limit=200`,
+      `${url}/rest/v1/${P}orders?select=id,payment_id,product_id,quantity,amount,total_amount,status,created_at,memo&buyer_uid=eq.${encodeURIComponent(user.uid)}&order=created_at.desc&limit=200`,
       { headers }
     );
     if (!r.ok) return res.status(502).json({ code: 'store_unavailable' });
@@ -158,8 +159,20 @@ async function myOrders(req, res) {
       if (dr.ok) for (const row of (await dr.json()) || []) deliveries[String(row.key)] = String(row.value || '');
     }
 
+    const hasLuck = ids.some((id) => catalog[id] && isLuckCategory(catalog[id].category));
+    let luckMessages = null;
+    if (hasLuck) luckMessages = await loadLuckMessages({ url, key }, P).catch(() => null);
+
     const out = orders.map((o) => {
       const p = catalog[Number(o.product_id)] || {};
+      /* A luck message is drawn per payment and kept as "luck:<n>" on the order,
+         so the buyer can see it again without a fresh draw. */
+      let luck = null;
+      const drawn = /^luck:(\d+)$/.exec(String(o.memo || ''));
+      if (drawn && luckMessages) {
+        const pair = luckPair(Number(drawn[1]), luckMessages);
+        if (pair) luck = { ar: pair.ar || '', en: pair.en || '' };
+      }
       return {
         id: o.id,
         payment_id: o.payment_id,
@@ -174,6 +187,7 @@ async function myOrders(req, res) {
         status: o.status,
         created_at: o.created_at,
         delivery: deliveries[`delivery:${Number(o.product_id)}`] || '',
+        luck,
       };
     });
 
