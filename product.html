@@ -11,10 +11,10 @@
 <script src="/config.js"></script>
 <script src="/i18n.js"></script>
 <style>
-:root{--gold:#f5bd45;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
+:root{--gold:#f5bd45;--bg:#08181a;--card:#123332;--muted:#9dbfbb}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;row-gap:10px;padding:16px 6%;background:#19122a;border-bottom:1px solid #38294d}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;row-gap:10px;padding:16px 6%;background:#0d2628;border-bottom:1px solid #1d4a48}
 .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;flex:1 1 auto;flex-wrap:wrap;row-gap:8px}
 .logo{flex:0 0 auto}
 a.logo{text-decoration:none;display:inline-block}
@@ -23,46 +23,46 @@ a.logo{text-decoration:none;display:inline-block}
 .logo{font-size:27px;font-weight:900;color:var(--gold);letter-spacing:3px}
 button{cursor:pointer;border:0;border-radius:10px;font-weight:bold;padding:12px}
 button:disabled{opacity:.5;cursor:not-allowed}
-.primary,.login,.add{background:var(--gold);color:#21143d}
-.ghost{background:#49304d;color:white}
+.primary,.login,.add{background:var(--gold);color:#0d2422}
+.ghost{background:#1d4a48;color:white}
 a{color:var(--gold)}
 .wrap{max-width:1000px;margin:0 auto;padding:26px 6%}
 .top{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:start}
 @media(max-width:760px){.top{grid-template-columns:1fr}}
-.hero-img{width:100%;border-radius:16px;display:block;background:#2a2040;aspect-ratio:3/2;object-fit:cover}
+.hero-img{width:100%;border-radius:16px;display:block;background:#16403f;aspect-ratio:3/2;object-fit:cover}
 .info h1{font-size:27px;margin:0 0 10px}
 .price{color:var(--gold);font-weight:bold;font-size:26px;margin:8px 0}
 .pi-note{color:var(--muted);font-size:12px;margin:0 0 8px}
 .meta{color:var(--muted);font-size:14px;line-height:2}
-.chip{display:inline-block;background:#2a2040;border:1px solid #443454;border-radius:999px;padding:4px 12px;font-size:13px;color:#d1c6df;margin-inline-end:6px}
+.chip{display:inline-block;background:#16403f;border:1px solid #1d4a48;border-radius:999px;padding:4px 12px;font-size:13px;color:#cfe6e2;margin-inline-end:6px}
 .stars{color:var(--gold);letter-spacing:2px}
 .rate-line{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:15px}
-.desc{color:#d1c6df;line-height:1.9;margin:14px 0}
-.details{background:#1d162c;border:1px solid #49385c;border-radius:12px;padding:14px;color:#d1c6df;font-size:14px;line-height:1.9}
+.desc{color:#cfe6e2;line-height:1.9;margin:14px 0}
+.details{background:#0d2628;border:1px solid #2a5a57;border-radius:12px;padding:14px;color:#cfe6e2;font-size:14px;line-height:1.9}
 .add{width:100%;margin-top:16px;font-size:16px}
 .note{color:var(--muted);font-size:14px;margin-top:12px;min-height:20px}
 section.reviews{margin-top:34px}
 .section-title{font-size:21px;margin:0 0 14px}
-.review{background:var(--card);border:1px solid #382b4d;border-radius:12px;padding:14px;margin-bottom:10px}
+.review{background:var(--card);border:1px solid #1d4a48;border-radius:12px;padding:14px;margin-bottom:10px}
 .review .who{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted)}
-.review p{margin:8px 0 0;color:#d1c6df;line-height:1.8;font-size:14px}
-.form{background:var(--card);border:1px solid #49385c;border-radius:14px;padding:18px;margin-top:16px}
+.review p{margin:8px 0 0;color:#cfe6e2;line-height:1.8;font-size:14px}
+.form{background:var(--card);border:1px solid #2a5a57;border-radius:14px;padding:18px;margin-top:16px}
 .star-pick{display:flex;gap:6px;direction:ltr;justify-content:center;margin:8px 0 12px}
-.star-pick button{background:none;color:#5b4a75;font-size:32px;padding:0 2px;line-height:1}
+.star-pick button{background:none;color:#2a5a57;font-size:32px;padding:0 2px;line-height:1}
 .star-pick button.on{color:var(--gold)}
-textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid #49385c;background:#19122a;color:white;padding:10px;font-family:inherit;font-size:14px}
-footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #382b4d;font-size:13px;margin-top:30px}
-.lang{background:#2a2040;color:var(--gold);font-size:13px;padding:9px 12px;border-radius:10px;white-space:nowrap}
-.luck-banner{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,#54218a,#8a3fb0);color:#fff;text-decoration:none;border:1px solid #7b4bb0}
+textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid #2a5a57;background:#0d2628;color:white;padding:10px;font-family:inherit;font-size:14px}
+footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #1d4a48;font-size:13px;margin-top:30px}
+.lang{background:#16403f;color:var(--gold);font-size:13px;padding:9px 12px;border-radius:10px;white-space:nowrap}
+.luck-banner{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,#1f8a80,#16706a);color:#fff;text-decoration:none;border:1px solid #1a7d76}
 .luck-banner .luck-title{font-size:20px;font-weight:900;color:var(--gold)}
-.luck-banner .luck-sub{font-size:14px;color:#e6d9f5}
+.luck-banner .luck-sub{font-size:14px;color:#d6efe9}
 .luck-card{position:relative;margin:16px auto 4px;max-width:640px;padding:26px 22px 24px;border-radius:22px;
- background:linear-gradient(135deg,#ff9152 0%,#f7c948 42%,#c94bd6 100%);
+ background:linear-gradient(135deg,#ff9152 0%,#f7c948 42%,#35c2b0 100%);
  box-shadow:0 16px 36px rgba(201,75,214,.28),0 10px 24px rgba(247,201,72,.22),inset 0 2px 0 rgba(255,255,255,.45);
  border:1px solid rgba(255,255,255,.5);overflow:hidden;animation:luckIn .55s cubic-bezier(.2,.8,.2,1) both}
 .luck-card .luck-heart{display:block;margin:0 auto 12px;width:36px;height:36px;position:relative;z-index:2;
  filter:drop-shadow(0 3px 5px rgba(60,10,60,.28));animation:luckBeat 2.8s ease-in-out infinite}
-.luck-card .luck-msg{position:relative;z-index:2;margin:0;font-size:23px;line-height:1.6;font-weight:800;color:#2b0f36;text-align:center;letter-spacing:.2px;unicode-bidi:plaintext}
+.luck-card .luck-msg{position:relative;z-index:2;margin:0;font-size:23px;line-height:1.6;font-weight:800;color:#0d2b2a;text-align:center;letter-spacing:.2px;unicode-bidi:plaintext}
 .luck-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.85;animation:luckTwinkle 2.6s ease-in-out infinite;z-index:1}
 .luck-spark.s2{width:10px;height:10px;animation-delay:.4s}
 .luck-spark.s3{width:5px;height:5px;animation-delay:.9s}
@@ -73,10 +73,10 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 @keyframes luckBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 @media(max-width:600px){.luck-card{padding:22px 16px 20px;border-radius:18px}.luck-card .luck-msg{font-size:20px;line-height:1.65}}
 @media(prefers-reduced-motion:reduce){.luck-card,.luck-spark,.luck-card .luck-heart{animation:none}}
-.hero-wrap{border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#5a2490,#f5bd45);aspect-ratio:3/2;display:flex;align-items:center;justify-content:center}
+.hero-wrap{border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#16706a,#f5bd45);aspect-ratio:3/2;display:flex;align-items:center;justify-content:center}
 .hero-wrap .hero-img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
 </style>
-<style>.testnet-badge{position:fixed;bottom:10px;inset-inline-start:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
+<style>.testnet-badge{position:fixed;bottom:10px;inset-inline-start:10px;z-index:99;background:#5a3d05;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
 </head>
 
 <body>
