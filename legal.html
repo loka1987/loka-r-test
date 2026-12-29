@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var l="ar";try{l=localStorage.getItem("loka_lang")==="en"?"en":"ar"}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";})();</script>
+<title data-i18n="page.legal.title">LOKA</title>
+<script src="/config.js"></script>
+<script src="/i18n.js"></script>
+<style>
+:root{--bg:#08181a;--card:#123332;--line:#1d4a48;--gold:#f5bd45;--text:#eaf6f4;--muted:#9dbfbb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);gap:12px}
+.logo{font-weight:800;letter-spacing:2px;color:var(--gold);font-size:20px;text-decoration:none}
+.lang{background:#16403f;color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:24px 18px 60px}
+h1{font-size:24px;margin:0 0 4px}
+.updated{color:var(--muted);font-size:13px;margin:0 0 22px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+section h2{font-size:17px;margin:0 0 10px;color:var(--gold)}
+section p{color:var(--text);font-size:14px;line-height:1.9;margin:0;white-space:pre-line}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:24px;border-top:1px solid var(--line)}
+footer a{color:var(--gold);text-decoration:none}
+</style>
+<style>.testnet-badge{position:fixed;bottom:10px;inset-inline-start:10px;z-index:99;background:#5a3d05;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
+</head>
+<body>
+<div id="netBanner" class="testnet-badge" data-i18n="testnet.badge" hidden></div>
+<header>
+ <a class="logo" href="/" translate="no">LOKA</a>
+ <button class="lang" id="langBtn" onclick="toggleLang()" data-i18n="lang.switch"></button>
+</header>
+<main>
+ <h1 data-i18n="legal.title"></h1>
+ <p class="updated" data-i18n="legal.updated"></p>
+ <section>
+  <h2 data-i18n="legal.terms.h"></h2>
+  <p data-i18n="legal.terms.p"></p>
+ </section>
+ <section>
+  <h2 data-i18n="legal.privacy.h"></h2>
+  <p data-i18n="legal.privacy.p"></p>
+ </section>
+ <section>
+  <h2 data-i18n="legal.refund.h"></h2>
+  <p data-i18n="legal.refund.p"></p>
+ </section>
+ <section>
+  <h2 data-i18n="legal.contact.h"></h2>
+  <p data-i18n="legal.contact.p"></p>
+ </section>
+</main>
+<footer>
+ <div class="logo" translate="no">LOKA</div>
+ <p><a href="/" data-i18n="nav.home"></a> · <a href="/purchases" data-i18n="nav.purchases"></a></p>
+</footer>
+<script>
+"use strict";
+function toggleLang(){ Loka.setLang(Loka.lang==="en"?"ar":"en"); }
+if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",function(){ Loka.resolveNetwork(); }); } else { Loka.resolveNetwork(); }
+</script>
+</body>
+</html>

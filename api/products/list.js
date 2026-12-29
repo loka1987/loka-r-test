@@ -1,6 +1,7 @@
 // GET /api/products/list — public product list for the storefront, with ratings.
 // Reads only active products; the service key never reaches the browser.
 import { verifyUser } from '../pi/approve.js';
+import { isOwner } from '../../lib/owner.js';
 
 const FEE_PERCENT = 10; // the platform's share of every sale
 
@@ -107,10 +108,88 @@ async function sellerOrders(req, res) {
   }
 }
 
-export default async function handler(req, res) {
-  if (String((req.query && req.query.op) || '') === 'orders') {
-    return sellerOrders(req, res);
+// GET ?op=owner — is the caller allowed to list products?
+async function whoAmI(req, res) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (!url || !key) return res.status(503).json({ code: 'store_not_configured' });
+  const user = await verifyUser(bearerToken(req));
+  if (!user) return res.status(401).json({ code: 'unauthorized' });
+  const env = { url, key, P: process.env.SUPABASE_TABLE_PREFIX || '' };
+  const owner = await isOwner(env, user);
+  return res.status(200).json({ owner, username: user.username || null });
+}
+
+// GET ?op=myorders — the buyer's own purchases, read from the database so a
+// closed page or a return visit still shows them, delivery included.
+async function myOrders(req, res) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (!url || !key) return res.status(503).json({ code: 'store_not_configured' });
+  const user = await verifyUser(bearerToken(req));
+  if (!user) return res.status(401).json({ code: 'unauthorized' });
+  const P = process.env.SUPABASE_TABLE_PREFIX || '';
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  try {
+    const r = await fetch(
+      `${url}/rest/v1/${P}orders?select=id,payment_id,product_id,quantity,amount,total_amount,status,created_at&buyer_uid=eq.${encodeURIComponent(user.uid)}&order=created_at.desc&limit=200`,
+      { headers }
+    );
+    if (!r.ok) return res.status(502).json({ code: 'store_unavailable' });
+    const orders = (await r.json()) || [];
+    const ids = [...new Set(orders.map((o) => Number(o.product_id)).filter((n) => Number.isFinite(n)))];
+
+    let catalog = {};
+    if (ids.length) {
+      const pr = await fetch(
+        `${url}/rest/v1/${P}products?select=id,name,name_ar,name_en,category&id=in.(${ids.join(',')})`,
+        { headers }
+      );
+      if (pr.ok) for (const row of (await pr.json()) || []) catalog[Number(row.id)] = row;
+    }
+
+    const deliveryKeys = ids.map((id) => `delivery:${id}`);
+    let deliveries = {};
+    if (deliveryKeys.length) {
+      const dr = await fetch(
+        `${url}/rest/v1/${P}app_settings?select=key,value&key=in.(${deliveryKeys.map((k) => encodeURIComponent(k)).join(',')})`,
+        { headers }
+      );
+      if (dr.ok) for (const row of (await dr.json()) || []) deliveries[String(row.key)] = String(row.value || '');
+    }
+
+    const out = orders.map((o) => {
+      const p = catalog[Number(o.product_id)] || {};
+      return {
+        id: o.id,
+        payment_id: o.payment_id,
+        product_id: o.product_id,
+        name: p.name || null,
+        name_ar: p.name_ar || null,
+        name_en: p.name_en || null,
+        category: p.category || null,
+        quantity: o.quantity,
+        amount: o.amount,
+        total_amount: o.total_amount,
+        status: o.status,
+        created_at: o.created_at,
+        delivery: deliveries[`delivery:${Number(o.product_id)}`] || '',
+      };
+    });
+
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ orders: out });
+  } catch (err) {
+    console.error('handler failed:', err);
+    return res.status(500).json({ code: 'server_error' });
   }
+}
+
+export default async function handler(req, res) {
+  const op = String((req.query && req.query.op) || '').toLowerCase();
+  if (op === 'orders') return sellerOrders(req, res);
+  if (op === 'owner') return whoAmI(req, res);
+  if (op === 'myorders') return myOrders(req, res);
   if (req.method !== 'GET') {
     return res.status(405).json({ code: 'method_not_allowed' });
   }

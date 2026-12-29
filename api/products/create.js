@@ -5,6 +5,7 @@
 // automatic filter rejects abusive / political / religious / duplicate listings.
 
 import { verifyUser } from '../pi/approve.js';
+import { isOwner } from '../../lib/owner.js';
 
 const CATEGORIES = ['Digital', 'Services', 'Design', 'Other'];
 const MAX_IMAGE_BYTES = 400 * 1024;
@@ -57,6 +58,10 @@ export default async function handler(req, res) {
   const user = await verifyUser(bearerToken(req));
   if (!user) {
     return res.status(401).json({ code: 'unauthorized' });
+  }
+  /* Loka sells its own products for now: listing is the owner's alone. */
+  if (!(await isOwner({ url, key, P: tablePrefix }, user))) {
+    return res.status(403).json({ code: 'sellers_closed' });
   }
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};

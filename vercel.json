@@ -19,6 +19,14 @@
     {
       "source": "/orders",
       "destination": "/orders.html"
+    },
+    {
+      "source": "/purchases",
+      "destination": "/purchases.html"
+    },
+    {
+      "source": "/legal",
+      "destination": "/legal.html"
     }
   ],
   "outputDirectory": "."

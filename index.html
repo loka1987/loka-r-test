@@ -163,7 +163,7 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #1
  <p data-i18n="home.sub"></p>
  <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
   <button class="primary" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})" data-i18n="home.explore"></button>
-  <button class="primary" id="sellButton" onclick="sellNow()" data-i18n="home.sell"></button>
+  <button class="primary" id="sellButton" onclick="sellNow()" data-i18n="home.sell" hidden></button>
  </div>
 </div>
 
@@ -216,7 +216,8 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #1
  <div class="logo" translate="no">LOKA</div>
  <p data-i18n="footer.tagline"></p>
  <p class="privacy" data-i18n="footer.privacy"></p>
- <p><a href="/orders" style="color:#f5bd45" data-i18n="nav.orders"></a></p>
+ <p><a href="/purchases" style="color:#f5bd45" data-i18n="nav.purchases"></a> · <a href="/legal" style="color:#f5bd45" data-i18n="nav.legal"></a></p>
+ <p id="sellerLink" hidden><a href="/orders" style="color:#f5bd45" data-i18n="nav.orders"></a></p>
  <p data-i18n="footer.rights"></p>
 </footer>
 
@@ -575,6 +576,20 @@ function clearSession(){
  try{ localStorage.removeItem(SESSION_KEY); }catch(error){}
 }
 
+/* Listing is the owner's alone for now: the button stays hidden until the server
+   confirms the signed-in account may sell. */
+async function applyOwnerUi(){
+ const sell=document.getElementById("sellButton");
+ const link=document.getElementById("sellerLink");
+ if(!piAccessToken||!sell){ if(sell) sell.hidden=true; if(link) link.hidden=true; return; }
+ try{
+  const r=await fetch("/api/products/list?op=owner",{headers:{Authorization:"Bearer "+piAccessToken}});
+  const data=r.ok?await r.json():{owner:false};
+  sell.hidden=!data.owner;
+  if(link) link.hidden=!data.owner;
+ }catch(error){ sell.hidden=true; if(link) link.hidden=true; }
+}
+
 function paintSignedIn(){
  const button=document.getElementById("loginButton");
  if(!button||!piUser) return;
@@ -583,6 +598,7 @@ function paintSignedIn(){
  button.textContent=piUser.username||"Pi";
  button.setAttribute("dir","ltr");
  button.title="Pi: "+(piUser.username||"");
+ applyOwnerUi();
 }
 
 /* A saved session only counts once the server has checked it with Pi. */

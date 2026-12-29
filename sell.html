@@ -54,7 +54,8 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-t
 <main>
  <h1 data-i18n="sell.title"></h1>
  <p class="hint" data-i18n="sell.hint"></p>
- <form id="sellForm" onsubmit="submitProduct(event)">
+ <p id="closed" class="hint" data-i18n="sell.closed" hidden></p>
+ <form id="sellForm" onsubmit="submitProduct(event)" hidden>
   <label for="name" data-i18n="sell.name"></label>
   <input id="name" maxlength="80" required data-i18n-ph="sell.phName">
   <label for="description" data-i18n="sell.description"></label>
@@ -255,6 +256,26 @@ document.getElementById("image").addEventListener("change", async (event) => {
 });
 
 
+const SESSION_KEY="loka_pi_session";
+
+function savedToken(){
+ try{ const raw=localStorage.getItem(SESSION_KEY); if(!raw) return ""; const s=JSON.parse(raw); return s&&s.token?s.token:""; }catch(e){ return ""; }
+}
+
+/* Only the owner sees the form. The server enforces the same rule on create. */
+async function applyOwnerGate(){
+ const form=document.getElementById("sellForm");
+ const closed=document.getElementById("closed");
+ const token=savedToken();
+ if(!token){ if(form) form.hidden=true; if(closed) closed.hidden=false; return; }
+ try{
+  const r=await fetch("/api/products/list?op=owner",{headers:{Authorization:"Bearer "+token}});
+  const data=r.ok?await r.json():{owner:false};
+  if(form) form.hidden=!data.owner;
+  if(closed) closed.hidden=!!data.owner;
+ }catch(e){ if(form) form.hidden=true; if(closed) closed.hidden=false; }
+}
+
 async function submitProduct(event) {
   event.preventDefault();
   if (!piAccessToken) {
@@ -295,7 +316,7 @@ async function submitProduct(event) {
 }
 
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", function () { loadTags(); Loka.resolveNetwork().then(initPi); });
+  document.addEventListener("DOMContentLoaded", function () { loadTags(); Loka.resolveNetwork().then(initPi).then(applyOwnerGate); });
 } else {
   loadTags();
   Loka.resolveNetwork().then(initPi);
