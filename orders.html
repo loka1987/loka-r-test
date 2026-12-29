@@ -74,16 +74,11 @@ const state={token:null,data:null};
 const statusEl=document.getElementById("status");
 
 function lokaEnsureSandbox(){
- try{
-  if(!isSandbox()) return false;
-  if(new URLSearchParams(location.search).get("sandbox")==="true") return false;
-  if(sessionStorage.getItem("loka_sandbox_redirect")==="1") return false;
-  sessionStorage.setItem("loka_sandbox_redirect","1");
-  const url=new URL(location.href);
-  url.searchParams.set("sandbox","true");
-  location.replace(url.toString());
-  return true;
- }catch(e){ console.error("sandbox flag:",e); return false; }
+ /* Sandbox mode is the Pi SDK's own decision: it turns it on when the page is framed by
+    sandbox.minepi.com or the URL carries ?sandbox=true. Forcing that flag on a page opened
+    top-level inside Pi Browser makes every SDK message target sandbox.minepi.com, which is
+    never there to answer, so authenticate() hangs and sign-in looks broken. Do not force it. */
+ return false;
 }
 async function piLogin(){
  if(lokaEnsureSandbox()) return null;

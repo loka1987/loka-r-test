@@ -72,9 +72,11 @@ export default async function handler(req, res) {
   };
 
   const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+  // Same table prefix as products, so a testnet deployment reads and writes its own reviews.
+  const P = process.env.SUPABASE_TABLE_PREFIX || '';
 
   try {
-    const ins = await fetch(`${url}/rest/v1/app_reviews?on_conflict=uid`, {
+    const ins = await fetch(`${url}/rest/v1/${P}app_reviews?on_conflict=uid`, {
       method: 'POST',
       headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=representation' },
       body: JSON.stringify(row),

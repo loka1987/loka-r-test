@@ -22,10 +22,12 @@ export default async function handler(req, res) {
   }
 
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  // Same table prefix as products, so a testnet deployment reads and writes its own reviews.
+  const P = process.env.SUPABASE_TABLE_PREFIX || '';
 
   try {
     const r = await fetch(
-      `${url}/rest/v1/app_reviews?select=uid,user_name,stars,comment,updated_at&status=eq.active&order=updated_at.desc&limit=500`,
+      `${url}/rest/v1/${P}app_reviews?select=uid,user_name,stars,comment,updated_at&status=eq.active&order=updated_at.desc&limit=500`,
       { headers }
     );
     if (!r.ok) {
@@ -42,7 +44,7 @@ export default async function handler(req, res) {
       const user = await verifyUser(token);
       if (user) {
         const m = await fetch(
-          `${url}/rest/v1/app_reviews?select=uid,user_name,stars,comment,status,updated_at&uid=eq.${encodeURIComponent(user.uid)}&limit=1`,
+          `${url}/rest/v1/${P}app_reviews?select=uid,user_name,stars,comment,status,updated_at&uid=eq.${encodeURIComponent(user.uid)}&limit=1`,
           { headers }
         );
         if (m.ok) {
