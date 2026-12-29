@@ -175,6 +175,8 @@
       "stats.piUsersList": "اللي سجلوا دخول بـ Pi",
       "stats.lastUpdated": "آخر تحديث: {when}",
       "stats.none": "مفيش حد سجل دخول لسه.",
+      "stats.denied": "الصفحة دي خاصة.",
+      "stats.deniedSub": "افتحها من Pi Browser بحساب مسموح، أو باللينك اللي جواه المفتاح.",
       "stats.notFound": "الصفحة غير موجودة",
       "stats.notFoundSub": "مفيش حاجة هنا.",
 
@@ -412,6 +414,8 @@
       "stats.piUsersList": "Pi sign-ins",
       "stats.lastUpdated": "Last updated: {when}",
       "stats.none": "Nobody has signed in yet.",
+      "stats.denied": "This page is private.",
+      "stats.deniedSub": "Open it in Pi Browser with an allowed account, or with the link that carries the key.",
       "stats.notFound": "Page not found",
       "stats.notFoundSub": "Nothing here.",
 

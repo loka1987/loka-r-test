@@ -57,6 +57,11 @@ function fmt(n){ return Number(n||0).toLocaleString("en-US"); }
 function esc(v){ return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function card(labelKey, value){ return '<div class="card"><div class="label">'+esc(t(labelKey))+'</div><div class="value">'+esc(value)+'</div></div>'; }
 
+function denied(){
+ document.title=t("page.stats.title");
+ document.getElementById("app").innerHTML='<div class="nf"><h1>'+esc(t("stats.denied"))+'</h1><p>'+esc(t("stats.deniedSub"))+'</p><p><a href="/" style="color:#f5bd45">'+esc(t("nav.home"))+'</a></p></div>';
+}
+
 function notFound(){
  document.title=t("page.notfound.title");
  document.getElementById("app").innerHTML='<div class="nf"><h1>'+esc(t("stats.notFound"))+'</h1><p>'+esc(t("stats.notFoundSub"))+'</p></div>';
@@ -88,7 +93,7 @@ async function piLogin(){
   await window.Pi.init({version:"2.0",sandbox:isSandbox()});
   const auth=await Promise.race([
    window.Pi.authenticate(["username"],function(){}),
-   new Promise(function(resolve){ setTimeout(function(){ resolve(null); },9000); })
+   new Promise(function(resolve){ setTimeout(function(){ resolve(null); },4000); })
   ]);
   if(auth&&auth.accessToken){ piAccessToken=auth.accessToken; return piAccessToken; }
  }catch(error){ console.error("Pi login:",error); }
@@ -136,7 +141,7 @@ async function start(){
  if(!tokenFromUrl()) await piLogin();
  let data=null;
  try{ data=await fetchSummary(); }catch(error){ console.error("stats summary:",error); }
- if(!data||!data.stats){ notFound(); return; }
+ if(!data||!data.stats){ denied(); return; }
  lastSummary=data;
  render(data);
 }
