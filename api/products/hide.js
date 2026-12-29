@@ -9,13 +9,14 @@ export default async function handler(req, res) {
   if (!url || !key) {
     return res.status(503).json({ code: 'store_not_configured' });
   }
+  const prefix = process.env.SUPABASE_TABLE_PREFIX || '';
   const token = String(req.headers['x-admin-token'] || '').trim();
   if (!token) {
     return res.status(401).json({ code: 'unauthorized' });
   }
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
   try {
-    const settingsRes = await fetch(`${url}/rest/v1/app_settings?select=value&key=eq.admin_token&limit=1`, { headers });
+    const settingsRes = await fetch(`${url}/rest/v1/${prefix}app_settings?select=value&key=eq.admin_token&limit=1`, { headers });
     if (!settingsRes.ok) return res.status(502).json({ code: 'store_unavailable' });
     const rows = await settingsRes.json();
     const expected = Array.isArray(rows) && rows[0] ? String(rows[0].value || '') : '';
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
     const status = body.status === 'active' ? 'active' : 'hidden';
     if (!id) return res.status(400).json({ code: 'invalid_id' });
 
-    const r = await fetch(`${url}/rest/v1/products?id=eq.${id}`, {
+    const r = await fetch(`${url}/rest/v1/${prefix}products?id=eq.${id}`, {
       method: 'PATCH',
       headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ status }),

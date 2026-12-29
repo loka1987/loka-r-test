@@ -61,7 +61,7 @@ async function login(req, res) {
   const user = await verifyUser(bearerToken(req));
   if (!user) return res.status(401).json({ code: 'unauthorized' });
   try {
-    await fetch(`${env.url}/rest/v1/pi_logins?on_conflict=uid`, {
+    await fetch(`${env.url}/rest/v1/${P}pi_logins?on_conflict=uid`, {
       method: 'POST',
       headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({ uid: String(user.uid), user_name: user.username || null, last_seen: new Date().toISOString() }),
@@ -71,7 +71,7 @@ async function login(req, res) {
 }
 
 async function readSetting(env, key) {
-  const r = await fetch(`${env.url}/rest/v1/app_settings?select=value&key=eq.${encodeURIComponent(key)}&limit=1`, {
+  const r = await fetch(`${env.url}/rest/v1/${P}app_settings?select=value&key=eq.${encodeURIComponent(key)}&limit=1`, {
     headers: { apikey: env.key, Authorization: `Bearer ${env.key}` },
   });
   if (!r.ok) return '';

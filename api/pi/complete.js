@@ -52,20 +52,28 @@ function bearerToken(req) {
   return match ? match[1].trim() : '';
 }
 
-export async function expectedAmount(metadata) {
+/* The total is added up in whole piasters. Adding decimals first is what produced
+   0.06999999999999999 for 0.01 + 0.06, and the payment service then refused the
+   completion after the money had already moved. */
+export async function expectedCents(metadata) {
   const items = metadata && Array.isArray(metadata.products) ? metadata.products : null;
   if (!items || !items.length) return null;
   const catalog = await loadCatalog(items.map((it) => it && it.id));
   if (!catalog) return null;
-  let sum = 0;
+  let cents = 0;
   for (const item of items) {
     const id = Number(item && item.id);
     const qty = Number(item && item.qty ? item.qty : 1);
     const product = catalog[id];
     if (!product || !Number.isFinite(qty) || qty < 1) return null;
-    sum += Number(product.price) * qty;
+    cents += Math.round(Number(product.price) * 100) * qty;
   }
-  return Math.round(sum * 100) / 100;
+  return cents;
+}
+
+export async function expectedAmount(metadata) {
+  const cents = await expectedCents(metadata);
+  return cents === null ? null : cents / 100;
 }
 
 async function recordOrder({ payment, user, items, amount }) {
@@ -98,6 +106,20 @@ async function recordOrder({ payment, user, items, amount }) {
     };
   });
   if (!rows.length) return { skipped: true };
+
+  /* The row was written as "pending" when the payment was approved. Completion
+     turns that row paid; if there is no row yet, it is inserted paid. */
+  const paidPatch = await fetch(
+    `${env.url}/rest/v1/${tableName('orders')}?payment_id=eq.${encodeURIComponent(payment.identifier)}`,
+    {
+      method: 'PATCH',
+      headers: { ...headers, Prefer: 'return=representation' },
+      body: JSON.stringify({ status: 'paid', txid: rows[0].txid, total_amount: amount }),
+    }
+  );
+  const patched = paidPatch.ok ? await paidPatch.json().catch(() => []) : [];
+  if (Array.isArray(patched) && patched.length) return { ok: true, updated: patched.length };
+
   const r = await fetch(`${env.url}/rest/v1/${tableName('orders')}`, { method: 'POST', headers, body: JSON.stringify(rows) });
   return { ok: r.ok, status: r.status };
 }
@@ -176,13 +198,19 @@ export async function grantForPayment(payment, user) {
   if (expected === null) {
     return { granted: false, reason: 'unknown_products', amount, expected: null, products };
   }
-  if (!Number.isFinite(amount) || amount < expected) {
+  const wantCents = await expectedCents(payment && payment.metadata);
+  const amountCents = Math.round(amount * 100);
+  if (!Number.isFinite(amount) || wantCents === null || amountCents !== wantCents) {
     return { granted: false, reason: 'amount_mismatch', amount, expected, products };
   }
 
   const username = (user && user.username) || (user && user.uid) || null;
   const items = payment.metadata.products;
   const order = await recordOrder({ payment, user, items, amount }).catch((e) => ({ skipped: false, detail: e.message }));
+  /* Money moved but the order was not written down: never report success. */
+  if (order && order.ok === false) {
+    return { granted: false, reason: 'order_write_failed', amount, expected, products };
+  }
   const env = storeEnv();
   const luck = env ? await luckDelivery(env, payment, items).catch(() => null) : null;
   const delivery = env ? await itemDelivery(env, items).catch(() => []) : [];

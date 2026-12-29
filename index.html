@@ -249,6 +249,8 @@ const API_REVIEWS_CREATE = "/api/reviews/create";
 
 let piUser = null;
 let piAccessToken = null;
+/* True only after a fresh Pi.authenticate: a restored session has no payment permission. */
+let paymentsReady = false;
 let piSdkReady = false;
 let currentCategory = "all";
 const LUCK_HEART='<svg class="luck-heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 21s-7.2-4.6-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19.2 16.4 12 21 12 21z"/><path fill="rgba(255,255,255,.55)" d="M12 18.6s-5-3.3-6.6-6.5A3.6 3.6 0 0 1 12 9.4z"/></svg>';
@@ -478,8 +480,14 @@ function productById(id){
  return products.find(p=>p.id===id)||null;
 }
 
+/* Money is counted in whole piasters and only turned into a decimal at the edge,
+   so 0.01 + 0.06 is exactly 0.07 and not 0.06999999999999999. */
+function cartCents(){
+ return cart.reduce((cents,l)=>{const p=productById(l.id);return p?cents+Math.round(Number(p.price)*100)*(l.qty||1):cents;},0);
+}
+
 function cartTotal(){
- return cart.reduce((sum,l)=>{const p=productById(l.id);return p?sum+p.price*l.qty:sum;},0);
+ return cartCents()/100;
 }
 
 function saveCart(){
@@ -588,6 +596,7 @@ async function restoreSession(){
   if(!data||data.valid!==true) throw new Error("invalid session");
   piUser={username:(data.user&&data.user.username)||saved.username||"",uid:(data.user&&data.user.uid)||saved.uid||""};
   piAccessToken=saved.token;
+  paymentsReady=false;
   paintSignedIn();
   setStatus(t("auth.signedIn"));
   resolveIncomplete();
@@ -598,29 +607,34 @@ async function restoreSession(){
  }
 }
 
-async function loginPi(fromUser){
- if(piUser||!piSdkReady){
-  /* Only say "open this in Pi Browser" when the person asked to sign in. */
-  if(fromUser) setStatus(t("auth.openApp"));
-  return;
+/* A restored session can read and review, but paying needs a live Pi approval for
+   the payments permission. This is the only place that asks for it. */
+async function authenticateFresh(){
+ if(!window.Pi||!piSdkReady) return false;
+ try{
+  const auth=await window.Pi.authenticate(["username","payments"],onIncompletePaymentFound);
+  if(!auth||!auth.user||!auth.accessToken) return false;
+  piUser=auth.user;
+  piAccessToken=auth.accessToken;
+  paymentsReady=true;
+  saveSession(auth);
+  paintSignedIn();
+  trackLogin();
+  return true;
+ }catch(error){
+  console.error("Pi authenticate:",error);
+  return false;
  }
+}
+
+async function loginPi(fromUser){
  const button=document.getElementById("loginButton");
  button.disabled=true;button.textContent=t("nav.signingIn");const authTimer=setTimeout(()=>{if(piUser)return;const b=document.getElementById("loginButton");b.disabled=false;b.dataset.state="";b.removeAttribute("dir");b.removeAttribute("title");b.textContent=t("nav.signIn");document.getElementById("status").innerHTML='<div>'+escapeHTML(t("auth.openLink"))+'</div><div><a href="https://'+escapeHTML(location.host)+'" style="color:#f5bd45" translate="no">'+escapeHTML(location.host)+'</a></div>';},4000);
  try{
-  const auth=await window.Pi.authenticate(
-   ["username","payments"],
-   onIncompletePaymentFound
-  );
-  if(!auth||!auth.user||!auth.accessToken){
-   throw new Error(t("auth.incomplete"));
-  }
-  piUser=auth.user;
-  piAccessToken=auth.accessToken;
-  saveSession(auth);
+  const ok=await authenticateFresh();
+  if(!ok) throw new Error(t("auth.incomplete"));
   clearTimeout(authTimer);
-  paintSignedIn();
   setStatus(t("auth.signedIn"));
-  trackLogin();
   loadReviews();
   resolveIncomplete();
  }catch(error){
@@ -708,6 +722,15 @@ async function payWithPi(){
  if(!window.Pi||!piSdkReady){
   setStatus(t("pay.sdkNotReady"));
   return;
+ }
+ /* Paying needs the payments permission, which only a fresh Pi approval grants. */
+ if(!paymentsReady){
+  setStatus(t("pay.needApproval"));
+  const ok=await authenticateFresh();
+  if(!ok){
+   setStatus(t("pay.signInFirst"));
+   return;
+  }
  }
 
  const total=cartTotal();

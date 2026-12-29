@@ -65,6 +65,82 @@ async function alreadyBoughtLuck(user, metadata) {
   return Array.isArray(found) && found.length > 0;
 }
 
+
+// --- money check at approval time -------------------------------------------
+// The browser's metadata is not trusted for the price: the catalog is read here,
+// and the total is compared in whole piasters so 0.01 + 0.06 is exactly 0.07.
+function tableName(name) {
+  return `${process.env.SUPABASE_TABLE_PREFIX || ''}${name}`;
+}
+
+async function loadCatalog(ids) {
+  const env = storeEnv();
+  const list = (ids || []).map((id) => Number(id)).filter((n) => Number.isFinite(n));
+  if (!env || !list.length) return null;
+  const r = await fetch(`${env.url}/rest/v1/${tableName('products')}?select=id,price,seller_uid,seller_name,status,category,name&id=in.(${list.join(',')})`, {
+    headers: { apikey: env.key, Authorization: `Bearer ${env.key}` },
+  });
+  if (!r.ok) return null;
+  const rows = await r.json().catch(() => []);
+  const map = {};
+  for (const row of rows || []) if (row.status === 'active') map[Number(row.id)] = row;
+  return map;
+}
+
+async function expectedCents(metadata) {
+  const items = metadata && Array.isArray(metadata.products) ? metadata.products : null;
+  if (!items || !items.length) return null;
+  const catalog = await loadCatalog(items.map((it) => it && it.id));
+  if (!catalog) return null;
+  let cents = 0;
+  for (const item of items) {
+    const id = Number(item && item.id);
+    const qty = Number(item && item.qty ? item.qty : 1);
+    const product = catalog[id];
+    if (!product || !Number.isFinite(qty) || qty < 1) return null;
+    cents += Math.round(Number(product.price) * 100) * qty;
+  }
+  return cents;
+}
+
+// The order exists as "pending" from the moment the payment is approved, so a
+// payment that never completes still leaves a trace. Completion turns it paid.
+async function recordPendingOrder({ payment, user, items, amount }) {
+  const env = storeEnv();
+  if (!env) return { skipped: true };
+  const headers = {
+    apikey: env.key,
+    Authorization: `Bearer ${env.key}`,
+    'Content-Type': 'application/json',
+    Prefer: 'return=representation',
+  };
+  const existing = await fetch(`${env.url}/rest/v1/${tableName('orders')}?select=id&payment_id=eq.${encodeURIComponent(payment.identifier)}&limit=1`, { headers });
+  const rows = existing.ok ? await existing.json().catch(() => []) : [];
+  if (Array.isArray(rows) && rows.length) return { ok: true, reused: true };
+  const catalog = await loadCatalog((items || []).map((it) => it && it.id));
+  const body = (items || []).map((it) => {
+    const id = Number(it && it.id);
+    const qty = Number(it && it.qty ? it.qty : 1);
+    const product = catalog ? catalog[id] : null;
+    return {
+      payment_id: payment.identifier,
+      buyer_uid: user.uid,
+      buyer_name: user.username || null,
+      product_id: id,
+      seller_uid: product ? product.seller_uid : null,
+      seller_name: product ? product.seller_name : null,
+      quantity: qty,
+      amount: product ? Math.round(Number(product.price) * 100) * qty / 100 : null,
+      total_amount: amount,
+      memo: payment.memo || null,
+      status: 'pending',
+    };
+  });
+  if (!body.length) return { ok: true, skipped: true };
+  const r = await fetch(`${env.url}/rest/v1/${tableName('orders')}`, { method: 'POST', headers, body: JSON.stringify(body) });
+  return { ok: r.ok, status: r.status };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ code: 'method_not_allowed' });
@@ -103,6 +179,17 @@ export default async function handler(req, res) {
       return res.status(409).json({ code: 'already_bought' });
     }
 
+    /* The amount and the products are checked before the payment is approved,
+       so a wrong total never gets as far as moving money. */
+    const cents = await expectedCents(payment && payment.metadata);
+    const amountCents = Math.round(Number(payment && payment.amount) * 100);
+    if (cents === null) {
+      return res.status(409).json({ code: 'unknown_products' });
+    }
+    if (!Number.isFinite(amountCents) || amountCents !== cents) {
+      return res.status(409).json({ code: 'amount_mismatch', expected: cents / 100, amount: amountCents / 100 });
+    }
+
     const response = await fetch(`${PI_API_BASE}/payments/${encodeURIComponent(paymentId)}/approve`, {
       method: 'POST',
       headers: {
@@ -112,7 +199,17 @@ export default async function handler(req, res) {
     });
 
     if (response.ok) {
-      return res.status(200).json({ approved: true });
+      const recorded = await recordPendingOrder({
+        payment,
+        user,
+        items: payment.metadata.products,
+        amount: cents / 100,
+      });
+      /* Approved at Pi but not written down: say so instead of pretending. */
+      if (!recorded.ok) {
+        return res.status(500).json({ code: 'order_write_failed' });
+      }
+      return res.status(200).json({ approved: true, pending_order: true });
     }
     const error = await response.json().catch(() => ({ message: 'Pi API error' }));
     return res.status(response.status).json({ code: 'pi_api_error' });

@@ -27,6 +27,16 @@ function clean(value) {
   return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
 }
 
+/* Delivery text is often a code or a set of lines. Collapsing whitespace the way
+   clean() does would glue the lines together, so only tidy the spacing here. */
+function cleanMultiline(value) {
+  return String(value == null ? '' : value)
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function blocked(text) {
   const lower = text.toLowerCase();
   return BLOCKED.some((w) => lower.includes(w));
@@ -56,13 +66,15 @@ export default async function handler(req, res) {
   const category = clean(body.category);
   const price = Number(body.price);
   const image = typeof body.image === 'string' ? body.image : '';
-  const delivery = clean(body.delivery).slice(0, 1000);
+  const delivery = cleanMultiline(body.delivery).slice(0, 1000);
 
   if (name.length < 3 || name.length > 80) return res.status(400).json({ code: 'invalid_name' });
   if (description.length < 20 || description.length > 800) return res.status(400).json({ code: 'invalid_description' });
   if (details.length > 200) return res.status(400).json({ code: 'invalid_details' });
   if (!image) return res.status(400).json({ code: 'image_required' });
   if (!CATEGORIES.includes(category)) return res.status(400).json({ code: 'invalid_category' });
+  /* A digital product with nothing to deliver leaves the buyer with an empty order. */
+  if (category === 'Digital' && !delivery) return res.status(400).json({ code: 'delivery_required' });
   if (!Number.isFinite(price) || price < 0.01 || price > 1000) return res.status(400).json({ code: 'invalid_price' });
   if (blocked(name + ' ' + description + ' ' + details + ' ' + delivery)) return res.status(400).json({ code: 'blocked_content' });
 
