@@ -126,6 +126,9 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 .cart-qty{color:var(--muted);white-space:nowrap}
 #total{direction:ltr;unicode-bidi:isolate}
 #loginButton{white-space:nowrap;flex:0 0 auto;overflow:visible;text-overflow:clip}
+/* Signed-in state: the username must stay readable on the dark header. */
+#loginButton{color:#1b1030;-webkit-text-fill-color:#1b1030}
+#loginButton[data-state="user"]{background:#2a2040;color:var(--gold);-webkit-text-fill-color:var(--gold);border:1px solid var(--gold);font-weight:bold;max-width:11em;overflow:hidden;text-overflow:ellipsis;text-align:center}
 @media(max-width:600px){
  header{gap:8px}
  .logo{flex:0 0 auto}
