@@ -534,6 +534,67 @@ function renderCart(){
  document.getElementById("payButton").disabled=(total<=0);
 }
 
+/* --- remembered Pi session -------------------------------------------------
+   The token is saved so a returning visitor is not asked to approve again.
+   It is never trusted on its own: restoreSession() asks the server, and the
+   server asks Pi. Payment and review endpoints keep verifying the token. */
+const SESSION_KEY="loka_pi_session";
+
+function saveSession(auth){
+ try{
+  localStorage.setItem(SESSION_KEY,JSON.stringify({
+   token:auth.accessToken,
+   username:(auth.user&&auth.user.username)||"",
+   uid:(auth.user&&auth.user.uid)||"",
+   at:Date.now()
+  }));
+ }catch(error){ console.warn("session save:",error); }
+}
+
+function loadSession(){
+ try{
+  const raw=localStorage.getItem(SESSION_KEY);
+  if(!raw) return null;
+  const saved=JSON.parse(raw);
+  return saved&&saved.token?saved:null;
+ }catch(error){ return null; }
+}
+
+function clearSession(){
+ try{ localStorage.removeItem(SESSION_KEY); }catch(error){}
+}
+
+function paintSignedIn(){
+ const button=document.getElementById("loginButton");
+ if(!button||!piUser) return;
+ button.disabled=false;
+ button.dataset.state="user";
+ button.textContent=piUser.username||"Pi";
+ button.setAttribute("dir","ltr");
+ button.title="Pi: "+(piUser.username||"");
+}
+
+/* A saved session only counts once the server has checked it with Pi. */
+async function restoreSession(){
+ const saved=loadSession();
+ if(!saved) return false;
+ try{
+  const response=await fetch("/api/pi/session",{headers:{Authorization:"Bearer "+saved.token}});
+  if(!response.ok) throw new Error("invalid session");
+  const data=await response.json();
+  if(!data||data.valid!==true) throw new Error("invalid session");
+  piUser={username:(data.user&&data.user.username)||saved.username||"",uid:(data.user&&data.user.uid)||saved.uid||""};
+  piAccessToken=saved.token;
+  paintSignedIn();
+  setStatus(t("auth.signedIn"));
+  resolveIncomplete();
+  return true;
+ }catch(error){
+  clearSession();
+  return false;
+ }
+}
+
 async function loginPi(fromUser){
  if(piUser||!piSdkReady){
   /* Only say "open this in Pi Browser" when the person asked to sign in. */
@@ -552,7 +613,9 @@ async function loginPi(fromUser){
   }
   piUser=auth.user;
   piAccessToken=auth.accessToken;
-  button.dataset.state="user";button.textContent=piUser.username;button.setAttribute("dir","ltr");button.title="Pi: "+piUser.username;clearTimeout(authTimer);
+  saveSession(auth);
+  clearTimeout(authTimer);
+  paintSignedIn();
   setStatus(t("auth.signedIn"));
   trackLogin();
   loadReviews();
@@ -792,7 +855,7 @@ function renderLuckBanner(){
  const sub=t("home.luck.banner",{price:Number(luck.price)});
  area.innerHTML='<section><a class="luck-banner" href="/product?id='+luck.id+'"><span class="luck-title">'+escapeHTML(title)+'</span><span class="luck-sub">'+escapeHTML(sub)+'</span></a></section>';
 }
-if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){Loka.resolveNetwork().then(initPi).then(()=>{trackVisit();loadReviews();});});}else{Loka.resolveNetwork().then(initPi).then(()=>{trackVisit();loadReviews();});}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){Loka.resolveNetwork().then(initPi).then(restoreSession).then(()=>{trackVisit();loadReviews();});});}else{Loka.resolveNetwork().then(initPi).then(restoreSession).then(()=>{trackVisit();loadReviews();});}
 </script>
 </body>
 </html>
