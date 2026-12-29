@@ -29,5 +29,6 @@
       "destination": "/legal.html"
     }
   ],
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "buildCommand": "npm run build"
 }
