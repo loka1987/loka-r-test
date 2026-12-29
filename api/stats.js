@@ -79,6 +79,17 @@ async function readSetting(env, key) {
   return Array.isArray(rows) && rows[0] ? String(rows[0].value || '') : '';
 }
 
+// A remembered Pi session is only a hint: ask Pi whether the token is still
+// good. Grants nothing; money and review requests verify their own token.
+async function session(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const token = bearerToken(req);
+  if (!token) return res.status(401).json({ valid: false, code: 'no_token' });
+  const user = await verifyUser(token);
+  if (!user) return res.status(401).json({ valid: false, code: 'invalid_session' });
+  return res.status(200).json({ valid: true, user: { username: user.username || '', uid: user.uid } });
+}
+
 async function summary(req, res) {
   const env = storeEnv();
   if (!env) return res.status(503).json({ code: 'store_not_configured' });
@@ -152,6 +163,7 @@ export default async function handler(req, res) {
   const op = String((req.query && req.query.op) || '').toLowerCase();
   if (op === 'hit') return hit(req, res);
   if (op === 'login') return login(req, res);
+  if (op === 'session') return session(req, res);
   if (op === 'summary') return summary(req, res);
   return res.status(400).json({ code: 'unknown_op' });
 }

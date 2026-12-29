@@ -582,7 +582,7 @@ async function restoreSession(){
  const saved=loadSession();
  if(!saved) return false;
  try{
-  const response=await fetch("/api/pi/session",{headers:{Authorization:"Bearer "+saved.token}});
+  const response=await fetch("/api/stats?op=session",{headers:{Authorization:"Bearer "+saved.token}});
   if(!response.ok) throw new Error("invalid session");
   const data=await response.json();
   if(!data||data.valid!==true) throw new Error("invalid session");
