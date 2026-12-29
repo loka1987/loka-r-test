@@ -92,8 +92,30 @@ test('a testnet product image is uploaded to its own bucket, not the shared one'
   assert.ok(row.image_url.includes('/object/public/products_test/'), row.image_url);
 });
 
-test('without the env var the bucket stays "products"', async () => {
+test('with no env var, the table prefix picks products_test', async () => {
   delete process.env.SUPABASE_STORAGE_BUCKET;
+  process.env.SUPABASE_TABLE_PREFIX = 'test_';
+  const { calls } = install();
+  const { default: create } = await import(`../api/products/create.js?prefix=${Date.now()}`);
+
+  const out = await call(create, {
+    name: 'Prefix pack',
+    description: 'A pack that follows the deployment prefix',
+    details: 'Instant download',
+    delivery: 'https://example.test/prefix.zip',
+    price: 0.5,
+    category: 'Digital',
+    image: ONE_PIXEL_PNG,
+  });
+
+  assert.equal(out.status, 200, JSON.stringify(out.body));
+  const upload = calls.find((c) => c.url.includes('/storage/v1/object/'));
+  assert.ok(upload.url.includes('/storage/v1/object/products_test/'), upload.url);
+});
+
+test('on mainnet (no prefix, no env var) the bucket stays "products"', async () => {
+  delete process.env.SUPABASE_STORAGE_BUCKET;
+  process.env.SUPABASE_TABLE_PREFIX = '';
   const { calls } = install();
   const mod = await import(`../api/products/create.js?fresh=${Date.now()}`);
   const create = mod.default;

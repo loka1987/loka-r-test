@@ -13,7 +13,14 @@ const MAX_IMAGE_BYTES = 400 * 1024;
 /* Testnet and mainnet share one Supabase project for now, so their images would
    land in one public bucket. SUPABASE_STORAGE_BUCKET keeps them apart: testnet
    points at its own bucket, mainnet keeps the default. */
-const BUCKET = (process.env.SUPABASE_STORAGE_BUCKET || 'products').trim() || 'products';
+function bucketName() {
+  const explicit = String(process.env.SUPABASE_STORAGE_BUCKET || '').trim();
+  if (explicit) return explicit;
+  /* No variable set: follow the table prefix, which is what already separates the
+     two deployments. Testnet writes to products_test, mainnet to products. */
+  return String(process.env.SUPABASE_TABLE_PREFIX || '').trim() ? 'products_test' : 'products';
+}
+const BUCKET = bucketName();
 
 // Simple keyword screen. It is a first pass, not a substitute for the daily review.
 const BLOCKED = [
