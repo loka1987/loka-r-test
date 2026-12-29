@@ -30,7 +30,7 @@ async function loadCatalog(ids) {
   if (!env || !ids.length) return null;
   const list = ids.map((id) => Number(id)).filter((n) => Number.isFinite(n)).join(',');
   if (!list) return null;
-  const r = await fetch(`${env.url}/rest/v1/products?select=id,price,seller_uid,seller_name,status,category,name&id=in.(${list})`, {
+  const r = await fetch(`${env.url}/rest/v1/${tableName('products')}?select=id,price,seller_uid,seller_name,status,category,name&id=in.(${list})`, {
     headers: { apikey: env.key, Authorization: `Bearer ${env.key}` },
   });
   if (!r.ok) return null;
@@ -98,10 +98,13 @@ async function recordOrder({ payment, user, items, amount }) {
     };
   });
   if (!rows.length) return { skipped: true };
-  const r = await fetch(`${env.url}/rest/v1/orders`, { method: 'POST', headers, body: JSON.stringify(rows) });
+  const r = await fetch(`${env.url}/rest/v1/${tableName('orders')}`, { method: 'POST', headers, body: JSON.stringify(rows) });
   return { ok: r.ok, status: r.status };
 }
 
+// Every table this function touches goes through here, so a testnet deployment
+// reads its own products and writes its own orders. The product ids differ between
+// the two environments, so an unprefixed catalog lookup fails the amount check.
 function tableName(name) {
   return `${process.env.SUPABASE_TABLE_PREFIX || ''}${name}`;
 }

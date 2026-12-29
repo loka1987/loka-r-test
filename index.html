@@ -667,6 +667,11 @@ async function payWithPi(){
      if(result.completed!==true){
       throw new Error(t("pay.notConfirmed"));
      }
+     /* Money moved but the server could not grant the order: say so instead of
+        showing an empty "your order" box and clearing the cart. */
+     if(result.granted===false){
+      throw new Error(t("pay.grantFailed",{id:paymentId}));
+     }
      showOrder(paymentId,txid,total,order.products);
      if(result.luck&&(result.luck.ar||result.luck.en)){
       const box=document.getElementById("orderBox");
