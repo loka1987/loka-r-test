@@ -118,6 +118,7 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 .product{display:flex;flex-direction:column}
 .product-info{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
 .product-info p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0;line-height:1.5;min-height:4.5em}
+.rating-mini{min-height:1.3em;font-size:13px;color:var(--muted)}
 .price{text-align:start;margin-top:auto}
 .product-info .add{margin-top:10px}
 .cart-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -449,7 +450,7 @@ function renderProducts(){
    <div class="product-info">
     <h3><a class="product-name" href="/product?id=${p.id}">${escapeHTML(pName(p))}</a></h3>
     <p>${escapeHTML(pDesc(p))}</p>
-    ${p.rating_count?`<div class="rating-mini"><span class="stars">${starsText(p.rating_avg)}</span> ${p.rating_avg} · ${Loka.count("reviews",p.rating_count)}</div>`:""}
+    <div class="rating-mini">${p.rating_count?`<span class="stars">${starsText(p.rating_avg)}</span> ${p.rating_avg} · ${Loka.count("reviews",p.rating_count)}`:""}</div>
     <div class="price"><bdi dir="ltr">${p.price} Pi</bdi></div>
     <button class="add" onclick="addToCart(${p.id})">${t("product.add")}</button>
    </div>
