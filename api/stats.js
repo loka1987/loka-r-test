@@ -46,7 +46,7 @@ async function hit(req, res) {
   const path = clean(body.path, 120) || '/';
   if (!visitorId || visitorId.length < 6) return res.status(204).end();
   try {
-    await fetch(`${env.url}/rest/v1/visits`, {
+    await fetch(`${env.url}/rest/v1/${P}visits`, {
       method: 'POST',
       headers: { apikey: env.key, Authorization: `Bearer ${env.key}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ visitor_id: visitorId, path }),
@@ -121,7 +121,7 @@ async function summary(req, res) {
     }
 
     const dayStart = cairoDayStart();
-    const rpc = await fetch(`${env.url}/rest/v1/rpc/stats_summary`, {
+    const rpc = await fetch(`${env.url}/rest/v1/rpc/${P}stats_summary`, {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },
       body: JSON.stringify({ day_start: dayStart }),
