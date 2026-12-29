@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var l="ar";try{l=localStorage.getItem("loka_lang")==="en"?"en":"ar"}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";})();</script>
+<title data-i18n="page.product.title">LOKA</title>
+<meta name="description" content="Product details and buyer reviews on LOKA.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2354218a'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23f5bd45'>L</text></svg>">
+<script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+<script src="/config.js"></script>
+<script src="/i18n.js"></script>
+<style>
+:root{--gold:#f5bd45;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;row-gap:10px;padding:16px 6%;background:#19122a;border-bottom:1px solid #38294d}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;flex:1 1 auto;flex-wrap:wrap;row-gap:8px}
+.logo{flex:0 0 auto}
+a.logo{text-decoration:none;display:inline-block}
+#loginButton{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){header{padding:12px 4%;gap:10px}.logo{font-size:22px;letter-spacing:2px}.header-actions{gap:8px}.lang{font-size:12px;padding:8px 10px}#loginButton{padding:10px 12px;font-size:13px}}
+.logo{font-size:27px;font-weight:900;color:var(--gold);letter-spacing:3px}
+button{cursor:pointer;border:0;border-radius:10px;font-weight:bold;padding:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary,.login,.add{background:var(--gold);color:#21143d}
+.ghost{background:#49304d;color:white}
+a{color:var(--gold)}
+.wrap{max-width:1000px;margin:0 auto;padding:26px 6%}
+.top{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:start}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+.hero-img{width:100%;border-radius:16px;display:block;background:#2a2040;aspect-ratio:3/2;object-fit:cover}
+.info h1{font-size:27px;margin:0 0 10px}
+.price{color:var(--gold);font-weight:bold;font-size:26px;margin:8px 0}
+.pi-note{color:var(--muted);font-size:12px;margin:0 0 8px}
+.meta{color:var(--muted);font-size:14px;line-height:2}
+.chip{display:inline-block;background:#2a2040;border:1px solid #443454;border-radius:999px;padding:4px 12px;font-size:13px;color:#d1c6df;margin-inline-end:6px}
+.stars{color:var(--gold);letter-spacing:2px}
+.rate-line{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:15px}
+.desc{color:#d1c6df;line-height:1.9;margin:14px 0}
+.details{background:#1d162c;border:1px solid #49385c;border-radius:12px;padding:14px;color:#d1c6df;font-size:14px;line-height:1.9}
+.add{width:100%;margin-top:16px;font-size:16px}
+.note{color:var(--muted);font-size:14px;margin-top:12px;min-height:20px}
+section.reviews{margin-top:34px}
+.section-title{font-size:21px;margin:0 0 14px}
+.review{background:var(--card);border:1px solid #382b4d;border-radius:12px;padding:14px;margin-bottom:10px}
+.review .who{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muted)}
+.review p{margin:8px 0 0;color:#d1c6df;line-height:1.8;font-size:14px}
+.form{background:var(--card);border:1px solid #49385c;border-radius:14px;padding:18px;margin-top:16px}
+.star-pick{display:flex;gap:6px;direction:ltr;justify-content:center;margin:8px 0 12px}
+.star-pick button{background:none;color:#5b4a75;font-size:32px;padding:0 2px;line-height:1}
+.star-pick button.on{color:var(--gold)}
+textarea{width:100%;min-height:80px;border-radius:10px;border:1px solid #49385c;background:#19122a;color:white;padding:10px;font-family:inherit;font-size:14px}
+footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #382b4d;font-size:13px;margin-top:30px}
+.lang{background:#2a2040;color:var(--gold);font-size:13px;padding:9px 12px;border-radius:10px;white-space:nowrap}
+.luck-banner{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,#54218a,#8a3fb0);color:#fff;text-decoration:none;border:1px solid #7b4bb0}
+.luck-banner .luck-title{font-size:20px;font-weight:900;color:var(--gold)}
+.luck-banner .luck-sub{font-size:14px;color:#e6d9f5}
+.luck-card{position:relative;margin:16px auto 4px;max-width:640px;padding:26px 22px 24px;border-radius:22px;
+ background:linear-gradient(135deg,#ff9152 0%,#f7c948 42%,#c94bd6 100%);
+ box-shadow:0 16px 36px rgba(201,75,214,.28),0 10px 24px rgba(247,201,72,.22),inset 0 2px 0 rgba(255,255,255,.45);
+ border:1px solid rgba(255,255,255,.5);overflow:hidden;animation:luckIn .55s cubic-bezier(.2,.8,.2,1) both}
+.luck-card .luck-heart{display:block;margin:0 auto 12px;width:36px;height:36px;position:relative;z-index:2;
+ filter:drop-shadow(0 3px 5px rgba(60,10,60,.28));animation:luckBeat 2.8s ease-in-out infinite}
+.luck-card .luck-msg{position:relative;z-index:2;margin:0;font-size:23px;line-height:1.6;font-weight:800;color:#2b0f36;text-align:center;letter-spacing:.2px;unicode-bidi:plaintext}
+.luck-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.85;animation:luckTwinkle 2.6s ease-in-out infinite;z-index:1}
+.luck-spark.s2{width:10px;height:10px;animation-delay:.4s}
+.luck-spark.s3{width:5px;height:5px;animation-delay:.9s}
+.luck-spark.s4{width:6px;height:6px;animation-delay:1.3s}
+.luck-spark.s5{width:9px;height:9px;animation-delay:1.7s}
+@keyframes luckIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes luckTwinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes luckBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media(max-width:600px){.luck-card{padding:22px 16px 20px;border-radius:18px}.luck-card .luck-msg{font-size:20px;line-height:1.65}}
+@media(prefers-reduced-motion:reduce){.luck-card,.luck-spark,.luck-card .luck-heart{animation:none}}
+.hero-wrap{border-radius:16px;overflow:hidden;background:linear-gradient(135deg,#5a2490,#f5bd45);aspect-ratio:3/2;display:flex;align-items:center;justify-content:center}
+.hero-wrap .hero-img{width:100%;height:100%;object-fit:cover;display:block;border-radius:0}
+</style>
+<style>.testnet-badge{position:fixed;bottom:10px;inset-inline-start:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
+</head>
+
+<body>
+<div id="netBanner" class="testnet-badge" data-i18n="testnet.badge" hidden></div>
+<header>
+ <a class="logo" href="/" translate="no">LOKA</a>
+ <div class="header-actions">
+  <button id="langToggle" class="lang" onclick="lokaToggle()" data-i18n="lang.switch"></button>
+  <button class="login" id="loginButton" data-i18n-skip onclick="loginPi()" data-i18n="nav.signIn"></button>
+ </div>
+</header>
+
+<div class="wrap">
+ <div id="body"></div>
+</div>
+
+<footer>
+ <div class="logo" translate="no">LOKA</div>
+ <p class="privacy" data-i18n="footer.privacy"></p>
+ <p data-i18n="footer.rights"></p>
+</footer>
+
+<script>
+"use strict";
+
+let luckTexts = null;
+const LUCK_HEART='<svg class="luck-heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 21s-7.2-4.6-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19.2 16.4 12 21 12 21z"/><path fill="rgba(255,255,255,.55)" d="M12 18.6s-5-3.3-6.6-6.5A3.6 3.6 0 0 1 12 9.4z"/></svg>';
+const LUCK_SPARKS='<span class="luck-spark" style="top:14px;left:22px"></span><span class="luck-spark s2" style="top:26px;right:26px"></span><span class="luck-spark s3" style="bottom:20px;left:34px"></span><span class="luck-spark s4" style="bottom:34px;right:18px"></span><span class="luck-spark s5" style="top:50%;left:10px"></span>';
+
+/* Language lives in i18n.js. This page stores keys and calls t() at render time. */
+function lokaToggle(){ Loka.toggleLang(); }
+function refreshLoginButton(){
+ const b=document.getElementById("loginButton");
+ if(!b||b.dataset.state==="user") return;
+ b.textContent=t("nav.signIn");
+}
+function tagLabel(value){
+ const slug=String(value||"").trim().toLowerCase();
+ const key="tag."+slug;
+ const label=t(key);
+ return label===key?String(value||""):label;
+}
+window.LokaPage={ onLang:function(){ refreshLoginButton(); if(lastData) render(lastData); } };
+
+function isSandbox(){ return window.LOKA_NETWORK === "testnet"; }
+const API_GET = "/api/products/get";
+const API_REVIEW = "/api/products/reviews/create";
+
+let piUser = null;
+let piAccessToken = null;
+let piSdkReady = false;
+let product = null;
+let lastData = null;
+let myRating = 0;
+let myReview = null;
+let canReview = false;
+
+function escapeHTML(value){
+ return String(value==null?"":value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function starsText(value){
+ const full=Math.max(0,Math.min(5,Math.round(Number(value)||0)));
+ return "★★★★★".slice(0,full)+"☆☆☆☆☆".slice(0,5-full);
+}
+function productId(){
+ const params=new URLSearchParams(location.search);
+ const id=Number(params.get("id"));
+ return Number.isFinite(id)&&id>0?id:null;
+}
+
+function lokaEnsureSandbox(){
+ /* The Pi SDK decides sandbox mode from ?sandbox=true or the Pi Browser ancestor origin,
+    not from init({sandbox}). A testnet app opened by URL needs the query flag once. */
+ try{
+  if(!isSandbox()) return false;
+  if(new URLSearchParams(location.search).get("sandbox")==="true") return false;
+  if(sessionStorage.getItem("loka_sandbox_redirect")==="1") return false;
+  sessionStorage.setItem("loka_sandbox_redirect","1");
+  const url=new URL(location.href);
+  url.searchParams.set("sandbox","true");
+  location.replace(url.toString());
+  return true;
+ }catch(e){ console.error("sandbox flag:",e); return false; }
+}
+async function initPi(){
+  if(lokaEnsureSandbox()) return;
+ if(!window.Pi)return;
+ try{ await window.Pi.init({version:"2.0",sandbox:isSandbox()}); piSdkReady=true; }catch(error){ console.error("Pi init:",error); }
+}
+
+async function loginPi(){
+ if(piUser||!piSdkReady)return;
+ const button=document.getElementById("loginButton");
+ button.disabled=true;button.textContent=t("nav.signingIn");
+ const timer=setTimeout(function(){ if(piUser)return; button.disabled=false; button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn"); },8000);
+ try{
+  const auth=await window.Pi.authenticate(["username","payments"],function(){});
+  if(!auth||!auth.user||!auth.accessToken)throw new Error(t("auth.incomplete"));
+  piUser=auth.user; piAccessToken=auth.accessToken;
+  button.dataset.state="user";button.textContent=piUser.username;button.setAttribute("dir","ltr");button.title="Pi: "+piUser.username; clearTimeout(timer);
+  trackLogin();
+  await load();
+ }catch(error){
+  console.error("Pi login:",error); button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn"); clearTimeout(timer); button.disabled=false;
+ }
+}
+
+
+function trackVisit(){
+ try{
+  let vid=localStorage.getItem("loka_vid");
+  if(!vid){ vid=Date.now().toString(36)+Math.random().toString(36).slice(2,10); localStorage.setItem("loka_vid",vid); }
+  const payload=JSON.stringify({path:location.pathname,visitorId:vid});
+  if(navigator.sendBeacon){
+   navigator.sendBeacon("/api/stats?op=hit",new Blob([payload],{type:"application/json"}));
+  }else{
+   fetch("/api/stats?op=hit",{method:"POST",headers:{"Content-Type":"application/json"},body:payload,keepalive:true}).catch(function(){});
+  }
+ }catch(e){}
+}
+
+function trackLogin(){
+ try{
+  if(!piAccessToken)return;
+  fetch("/api/stats?op=login",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+piAccessToken},body:"{}"}).catch(function(){});
+ }catch(e){}
+}
+
+async function load(){
+ const id=productId();
+ if(!id){ document.getElementById("body").innerHTML='<p class="meta">'+escapeHTML(t("product.notFound"))+' <a href="/">'+escapeHTML(t("product.backToMarket"))+'</a></p>'; return; }
+ try{
+  const headers={};
+  if(piAccessToken)headers.Authorization="Bearer "+piAccessToken;
+  const response=await fetch(API_GET+"?id="+id+"&_="+Date.now(),{headers,cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.product){
+   document.getElementById("body").innerHTML='<p class="meta">'+escapeHTML(t("product.notFound"))+' <a href="/">'+escapeHTML(t("product.backToMarket"))+'</a></p>';
+   return;
+  }
+  product=data.product;
+  lastData=data;
+  myReview=data.mine||null;
+  canReview=!!data.canReview;
+  luckTexts=data.luck||null;
+  myRating=myReview?(Number(myReview.stars)||0):0;
+  render(data);
+ }catch(error){
+  console.error("Product load:",error);
+  document.getElementById("body").innerHTML='<p class="meta">'+escapeHTML(t("product.loadError"))+'</p>';
+ }
+}
+
+function render(data){
+ document.title=pName(product)+" — LOKA";
+ const rating=data.rating||{average:0,count:0};
+ const reviews=data.reviews||[];
+ const reviewHtml=reviews.length?reviews.map(function(r){
+  return '<div class="review"><div class="who"><span>'+escapeHTML(r.user_name||t("product.reviewUser"))+'</span><span class="stars">'+starsText(r.stars)+'</span></div>'+(r.comment?'<p>'+escapeHTML(r.comment)+'</p>':'')+'</div>';
+ }).join(""):'<p class="meta">'+escapeHTML(t("product.reviewsEmpty"))+'</p>';
+
+ const formHtml=piUser
+  ?(canReview
+    ?'<div class="form"><h3 style="margin:0 0 6px;font-size:17px">'+escapeHTML(t("product.reviewTitle"))+'</h3><div class="star-pick" id="starPick">'
+      +[1,2,3,4,5].map(function(n){return '<button type="button" data-star="'+n+'" onclick="pickStar('+n+')">★</button>';}).join("")
+      +'</div><textarea id="reviewComment" maxlength="500" placeholder="'+escapeHTML(t("product.reviewPh"))+'"></textarea>'
+      +'<div style="display:flex;gap:10px;margin-top:12px"><button class="primary" id="reviewSubmit" onclick="submitReview()" style="flex:1">'+escapeHTML(t("product.reviewSend"))+'</button></div>'
+      +'<div id="reviewStatus" class="note"></div></div>'
+    :'<div class="form"><p class="meta" style="margin:0 0 10px">'+escapeHTML(t("product.reviewBuyersOnly"))+'</p><button class="primary" onclick="scrollToBuy()">'+escapeHTML(t("product.buyOnly"))+'</button></div>')
+  :'<div class="form"><p class="meta" style="margin:0 0 10px">'+escapeHTML(t("product.reviewSignIn"))+'</p><button class="primary" onclick="loginPi()">'+escapeHTML(t("nav.signIn"))+'</button></div>';
+
+ document.getElementById("body").innerHTML=
+  '<div class="top">'
+  +'<div class="hero-wrap">'+(pImage(product)?'<img class="hero-img" src="'+escapeHTML(pImage(product))+'" alt="'+escapeHTML(pName(product))+'" onerror="this.style.display=\'none\'">':'')+'</div>'
+  +'<div class="info">'
+  +'<h1>'+escapeHTML(pName(product))+'</h1>'
+  +'<div class="price" dir="ltr">'+Number(product.price)+' Pi</div>'
+  +'<div class="pi-note">'+escapeHTML(t("product.priceNote"))+'</div>'
+  +'<div class="rate-line"><span class="stars">'+starsText(rating.average)+'</span><span>'+(rating.count?t("product.ratingLine",{avg:rating.average.toFixed(1),n:Loka.count("reviews",rating.count)}):t("product.noRatings"))+'</span></div>'
+  +'<div class="meta"><span class="chip">'+escapeHTML(tagLabel(product.category))+'</span><span class="chip">'+escapeHTML(t("product.seller"))+' <span translate="no">'+escapeHTML(product.seller_name||"LOKA")+'</span></span></div>'
+  +(pDesc(product).trim()?'<p class="desc" dir="auto">'+escapeHTML(pDesc(product))+'</p>':'')
+  +(pDetails(product).trim()?'<div class="details" dir="auto">'+escapeHTML(pDetails(product))+'</div>':'')
+  +(String(product.category||"").trim().toLowerCase()==="luck"
+    ? (luckTexts
+      ? '<div class="luck-card">'+LUCK_SPARKS+LUCK_HEART+'<div class="luck-msg" dir="auto">'+escapeHTML(luckLine())+'</div></div><div class="note">'+escapeHTML(t("product.luckOnce"))+'</div>'
+      : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="primary" onclick="buyNow()" style="flex:1 1 140px">'+escapeHTML(t("product.seeLuck"))+' <span dir="ltr">'+Number(product.price)+' Pi</span></button></div><div class="note" id="addNote"></div>')
+    : '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="add" onclick="addToCart()" style="flex:1 1 140px;margin-top:0">'+escapeHTML(t("product.add"))+'</button><button class="primary" onclick="buyNow()" style="flex:1 1 140px">'+escapeHTML(t("product.buy"))+'</button></div>'
+      +'<div class="note" id="addNote"></div>')
+  +'</div></div>'
+  +'<section class="reviews"><h2 class="section-title">'+escapeHTML(t("product.reviewsTitle",{n:Loka.count("reviews",rating.count)}))+'</h2>'+reviewHtml+formHtml+'</section>';
+
+ if(piUser)pickStar(myRating);
+}
+
+function scrollToBuy(){
+ const btn=document.querySelector(".add,.primary[onclick='buyNow()']");
+ if(btn){ btn.scrollIntoView({behavior:"smooth",block:"center"}); btn.focus(); }
+}
+
+function pName(p){ return Loka.lang==="en" ? (p.name_en||p.name||"") : (p.name_ar||p.name||""); }
+function pDesc(p){ return Loka.lang==="en" ? (p.description_en||p.description||"") : (p.description_ar||p.description||""); }
+function pDetails(p){ return Loka.lang==="en" ? (p.details_en||p.details||"") : (p.details_ar||p.details||""); }
+/* One image per language: the English card when it exists, otherwise the shared one. */
+function pImage(p){ return Loka.lang==="en" ? (p.image_url_en||p.image_url||"") : (p.image_url||p.image_url_en||""); }
+
+function luckLine(){
+ if(!luckTexts) return "";
+ return Loka.lang==="en" ? (luckTexts.en||luckTexts.ar||"") : (luckTexts.ar||luckTexts.en||"");
+}
+
+function pickStar(value){
+ myRating=value;
+ document.querySelectorAll("#starPick button").forEach(function(b){
+  b.classList.toggle("on",Number(b.dataset.star)<=value);
+ });
+}
+
+async function submitReview(){
+ if(!(myRating>=1&&myRating<=5)){
+  document.getElementById("reviewStatus").textContent=t("home.appRating.stars");return;
+ }
+ const button=document.getElementById("reviewSubmit");
+ button.disabled=true;button.textContent=t("product.reviewSending");
+ try{
+  const response=await fetch(API_REVIEW,{
+   method:"POST",
+   headers:{"Content-Type":"application/json",Authorization:"Bearer "+piAccessToken},
+   body:JSON.stringify({productId:productId(),stars:myRating,comment:document.getElementById("reviewComment").value})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   throw new Error(Loka.errorText(data.code||data.error));
+  }
+  await load();
+ }catch(error){
+  document.getElementById("reviewStatus").textContent=error.message;
+ }finally{
+  button.disabled=false;button.textContent=t("product.reviewSend");
+ }
+}
+
+function addToCart(){
+ if(!product)return;
+ let cart=[];
+ try{
+  const raw=localStorage.getItem("loka_cart");
+  const saved=raw?JSON.parse(raw):[];
+  if(Array.isArray(saved))cart=saved.filter(function(l){return l&&Number(l.id)>0;});
+ }catch(e){}
+ const line=cart.find(function(l){return Number(l.id)===Number(product.id);});
+ if(line)line.qty=Number(line.qty||1)+1;
+ else cart.push({id:Number(product.id),qty:1});
+ try{ localStorage.setItem("loka_cart",JSON.stringify(cart)); }catch(e){}
+ document.getElementById("addNote").innerHTML=escapeHTML(t("product.added"))+' <a href="/#cart">'+escapeHTML(t("product.goCart"))+'</a>';
+ if(!piUser){ document.getElementById("addNote").innerHTML+=' <span class="meta">('+escapeHTML(t("product.signInToPay"))+')</span>'; }
+}
+function buyNow(){
+ if(!product)return;
+ addToCart();
+ window.location.href="/#cart";
+}
+
+document.getElementById("body").innerHTML='<p class="meta">'+escapeHTML(t("product.loading"))+'</p>';
+
+if(document.readyState==="loading"){
+ document.addEventListener("DOMContentLoaded",function(){ Loka.resolveNetwork().then(initPi).then(function(){ trackVisit(); load(); loginPi(); }); });
+}else{
+ Loka.resolveNetwork().then(initPi).then(function(){ trackVisit(); load(); loginPi(); });
+}
+</script>
+</body>
+</html>

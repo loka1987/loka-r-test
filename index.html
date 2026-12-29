@@ -255,6 +255,7 @@ async function loadProducts(){
    price:Number(p.price),
    category:p.category,
    image_url:p.image_url||null,
+   image_url_en:p.image_url_en||null,
    rating_avg:Number(p.rating_avg)||0,
    rating_count:Number(p.rating_count)||0
   }));
@@ -422,7 +423,7 @@ function renderProducts(){
  document.getElementById("products").innerHTML=shown.map(p=>`
   <article class="product">
    <a class="product-link" href="/product?id=${p.id}" aria-label="${escapeHTML(pName(p))}">
-    <div class="product-art">${p.image_url?`<img class="product-img" src="${escapeHTML(p.image_url)}" alt="${escapeHTML(pName(p))}" loading="lazy" onerror="this.style.display='none'">`:"🛍️"}</div>
+    <div class="product-art">${pImage(p)?`<img class="product-img" src="${escapeHTML(pImage(p))}" alt="${escapeHTML(pName(p))}" loading="lazy" onerror="this.style.display='none'">`:"🛍️"}</div>
    </a>
    <div class="product-info">
     <h3><a class="product-name" href="/product?id=${p.id}">${escapeHTML(pName(p))}</a></h3>
@@ -724,8 +725,9 @@ async function payWithPi(){
  }
 }
 
-function pName(p){ return Loka.lang==="en" ? (p.name_en||p.name||"") : (p.name_ar||p.name||""); }
-function pDesc(p){ return Loka.lang==="en" ? (p.desc_en||p.desc||"") : (p.desc_ar||p.desc||""); }
+function pName(p){ return Loka.lang==="en" ? (p.name_en||p.name||"") : (p.name_ar||p.name||""); }function pDesc(p){ return Loka.lang==="en" ? (p.desc_en||p.desc||"") : (p.desc_ar||p.desc||""); }
+/* One image per language: the English card when it exists, otherwise the shared one. */
+function pImage(p){ return Loka.lang==="en" ? (p.image_url_en||p.image_url||"") : (p.image_url||p.image_url_en||""); }
 
 function renderCategories(){
  const box=document.getElementById("categories");

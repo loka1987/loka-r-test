@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var l="ar";try{l=localStorage.getItem("loka_lang")==="en"?"en":"ar"}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";})();</script>
+<title data-i18n="page.home.title">LOKA</title>
+<meta name="description" data-i18n="page.home.desc" content="LOKA">
+<meta property="og:title" content="LOKA — Marketplace">
+<meta property="og:description" content="Browse products and services and pay in Pi.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://loka-r-mainnet.vercel.app/">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2354218a'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23f5bd45'>L</text></svg>">
+<script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+<script src="/config.js"></script>
+<script src="/i18n.js"></script>
+<style>
+:root{--gold:#f5bd45;--purple:#54218a;--bg:#100d1c;--card:#211a32;--muted:#b8aecb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:white;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;row-gap:10px;padding:16px 6%;background:#19122a;border-bottom:1px solid #38294d}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;flex:1 1 auto;flex-wrap:wrap;row-gap:8px}
+.logo{flex:0 0 auto}
+a.logo{text-decoration:none;display:inline-block}
+.luck-banner{display:flex;flex-direction:column;gap:4px;padding:18px 20px;border-radius:16px;background:linear-gradient(135deg,#54218a,#8a3fb0);color:#fff;text-decoration:none;border:1px solid #7b4bb0}
+.luck-banner .luck-title{font-size:20px;font-weight:900;color:var(--gold)}
+.luck-banner .luck-sub{font-size:14px;color:#e6d9f5}
+.luck-card{position:relative;margin:16px auto 4px;max-width:640px;padding:26px 22px 24px;border-radius:22px;
+ background:linear-gradient(135deg,#ff9152 0%,#f7c948 42%,#c94bd6 100%);
+ box-shadow:0 16px 36px rgba(201,75,214,.28),0 10px 24px rgba(247,201,72,.22),inset 0 2px 0 rgba(255,255,255,.45);
+ border:1px solid rgba(255,255,255,.5);overflow:hidden;animation:luckIn .55s cubic-bezier(.2,.8,.2,1) both}
+.luck-card .luck-heart{display:block;margin:0 auto 12px;width:36px;height:36px;position:relative;z-index:2;
+ filter:drop-shadow(0 3px 5px rgba(60,10,60,.28));animation:luckBeat 2.8s ease-in-out infinite}
+.luck-card .luck-msg{position:relative;z-index:2;margin:0;font-size:23px;line-height:1.6;font-weight:800;color:#2b0f36;text-align:center;letter-spacing:.2px;unicode-bidi:plaintext}
+.luck-spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff;opacity:.85;animation:luckTwinkle 2.6s ease-in-out infinite;z-index:1}
+.luck-spark.s2{width:10px;height:10px;animation-delay:.4s}
+.luck-spark.s3{width:5px;height:5px;animation-delay:.9s}
+.luck-spark.s4{width:6px;height:6px;animation-delay:1.3s}
+.luck-spark.s5{width:9px;height:9px;animation-delay:1.7s}
+@keyframes luckIn{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes luckTwinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
+@keyframes luckBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@media(max-width:600px){.luck-card{padding:22px 16px 20px;border-radius:18px}.luck-card .luck-msg{font-size:20px;line-height:1.65}}
+@media(prefers-reduced-motion:reduce){.luck-card,.luck-spark,.luck-card .luck-heart{animation:none}}
+#loginButton{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.logo{font-size:27px;font-weight:900;color:var(--gold);letter-spacing:3px}
+button{cursor:pointer;border:0;border-radius:10px;font-weight:bold;padding:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.login,.primary,.add,.pay{background:var(--gold);color:#21143d}
+.hero{text-align:center;padding:55px 7%;background:radial-gradient(ellipse at top,#49306e,#171126 65%)}
+.hero h1{font-size:38px;margin:0 0 12px}
+.hero h1 span{color:var(--gold)}
+.hero p{color:#d1c6df;line-height:1.8}
+section{padding:30px 6%}
+.section-title{font-size:23px;margin-bottom:18px}
+.categories{display:flex;gap:9px;flex-wrap:wrap}
+.category{background:#29213b;color:white;border:1px solid #443454}
+.category.active{background:var(--gold);color:#21143d}
+.search{width:100%;padding:14px;border-radius:10px;border:1px solid #49385c;background:#211a32;color:white;margin:15px 0 25px;font-size:15px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.product{background:var(--card);border:1px solid #382b4d;border-radius:15px;overflow:hidden}
+.product-art{height:135px;display:flex;align-items:center;justify-content:center;font-size:54px;background:linear-gradient(135deg,#49336a,#241936)}
+.product-info{padding:16px}
+.product-info p{color:var(--muted);font-size:13px;line-height:1.5}
+.price{color:var(--gold);font-weight:bold;font-size:18px}
+.add{width:100%;margin-top:12px}
+.cart{background:#1d162c;border:1px solid #49385c;padding:20px;border-radius:15px}
+.cart-line{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #382b4d}
+.remove{background:#49304d;color:white;padding:7px 11px}
+.pay{width:100%;margin-top:15px;font-size:16px}
+#status{color:var(--muted);font-size:14px;margin-top:14px;line-height:1.8;overflow-wrap:anywhere}
+footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #382b4d;font-size:13px}
+@media(max-width:600px){header{padding:12px 4%;gap:10px}.hero h1{font-size:30px}section{padding:25px 4%}.logo{font-size:22px;letter-spacing:2px}.header-actions{gap:8px}.lang{font-size:12px;padding:8px 10px}#loginButton{padding:10px 12px;font-size:13px}}
+.order{margin-top:16px;padding:16px;border:1px solid #49385c;border-radius:12px;background:#241b36}
+.delivery{margin-top:14px;border-top:1px solid #49385c;padding-top:12px}
+.delivery h3{margin:0 0 10px;font-size:16px}
+.delivery-item{background:#2b2140;border:1px solid #49385c;border-radius:12px;padding:12px;margin-top:10px}
+.delivery-name{font-weight:800;color:#f5bd45;margin-bottom:6px;font-size:14px}
+.delivery-text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.7}
+.delivery a{color:#f5bd45}
+.order h3{margin:0 0 10px;color:var(--gold);font-size:17px}
+.order-line{font-size:14px;color:#d1c6df;line-height:1.9;overflow-wrap:anywhere}
+.order .primary{width:100%;margin-top:12px}
+.product-img{width:100%;height:100%;object-fit:cover;display:block}
+.product-art{overflow:hidden}
+.empty{color:var(--muted);font-size:14px}
+.sell-link{color:var(--gold);font-size:14px;text-decoration:none;white-space:nowrap;margin-inline-end:10px}
+.product-link{display:block;text-decoration:none}
+.product-name{color:#fff;text-decoration:none}
+.rating-mini{color:var(--muted);font-size:13px;margin:4px 0}
+.rating-mini .stars{color:var(--gold);letter-spacing:1px}
+.pi-note{color:var(--muted);font-size:12px;margin:0 0 10px}
+.rating-bar{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 6%;background:#19122a;border-bottom:1px solid #38294d;font-size:14px;color:#d1c6df}
+.rating-bar .avg{color:var(--gold);font-weight:bold;font-size:18px}
+.rating-bar .stars{color:var(--gold);letter-spacing:2px}
+.rating-bar button{background:var(--gold);color:#21143d;padding:8px 14px;font-size:13px}
+#reviewModal{position:fixed;inset:0;background:rgba(8,6,14,.78);display:none;align-items:center;justify-content:center;padding:18px;z-index:60}
+#reviewModal.open{display:flex}
+.review-card{background:#211a32;border:1px solid #49385c;border-radius:16px;padding:22px;max-width:420px;width:100%}
+.review-card h3{margin:0 0 8px;color:var(--gold)}
+.review-card p{margin:0 0 8px;color:#b8aecb;font-size:13px;line-height:1.7}
+.star-pick{display:flex;gap:6px;direction:ltr;justify-content:center;margin:10px 0 14px}
+.star-pick button{background:none;color:#5b4a75;font-size:34px;padding:0 2px;line-height:1}
+.star-pick button.on{color:var(--gold)}
+.review-card textarea{width:100%;min-height:88px;border-radius:10px;border:1px solid #49385c;background:#19122a;color:white;padding:10px;font-family:inherit;font-size:14px}
+.review-row{display:flex;gap:10px;margin-top:12px}
+.review-row button{flex:1}
+.ghost{background:#49304d;color:white}
+#reviewStatus{color:#b8aecb;font-size:13px;margin-top:10px;min-height:18px}
+.lang{background:#2a2040;color:var(--gold);font-size:13px;padding:9px 12px;border-radius:10px;white-space:nowrap}
+</style>
+<style>.testnet-badge{position:fixed;bottom:10px;inset-inline-start:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
+</head>
+
+<body>
+<div id="netBanner" class="testnet-badge" data-i18n="testnet.badge" hidden></div>
+
+<header>
+ <div class="logo" translate="no">LOKA</div>
+ <div class="header-actions">
+  <button id="langToggle" class="lang" onclick="lokaToggle()" data-i18n="lang.switch"></button>
+  <button class="login" id="loginButton" data-i18n-skip onclick="loginPi()" data-i18n="nav.signIn"></button>
+ </div>
+</header>
+
+<div class="rating-bar">
+ <span class="avg" id="ratingAvg">—</span>
+ <span class="stars" id="ratingStars"></span>
+ <span id="ratingCount"></span>
+ <button id="reviewButton" onclick="openReview()" hidden></button>
+</div>
+
+<div class="hero">
+ <h1><span data-i18n="home.welcome"></span> <span translate="no">LOKA</span></h1>
+ <p data-i18n="home.sub"></p>
+ <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+  <button class="primary" onclick="document.getElementById('shop').scrollIntoView({behavior:'smooth'})" data-i18n="home.explore"></button>
+  <button class="primary" id="sellButton" onclick="sellNow()" data-i18n="home.sell"></button>
+ </div>
+</div>
+
+<section id="shop">
+ <h2 class="section-title" data-i18n="home.cats"></h2>
+ <div class="categories" id="categories"></div>
+ <input class="search" id="search" data-i18n-ph="search.ph" oninput="renderProducts()">
+ <h2 class="section-title" data-i18n="home.products"></h2>
+ <div class="products" id="products"></div>
+</section>
+
+<div id="luckBanner"></div>
+<section id="cart">
+ <h2 class="section-title" data-i18n="cart.title"></h2>
+ <div class="cart">
+  <div id="cartItems"></div>
+  <h3><span data-i18n="cart.total"></span> <span class="price" id="total">0 Pi</span></h3>
+  <p class="pi-note" data-i18n="cart.note"></p>
+  <button class="pay" id="payButton" onclick="payWithPi()" data-i18n="cart.pay"></button>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="orderBox" class="order" hidden>
+   <h3 data-i18n="order.title"></h3>
+   <div id="orderDetails"></div>
+   <button class="primary" onclick="closeOrder()" data-i18n="order.done"></button>
+  </div>
+ </div>
+</section>
+
+<div id="reviewModal" onclick="if(event.target===this)closeReview()">
+ <div class="review-card">
+  <h3 data-i18n="home.appRating.title"></h3>
+  <p data-i18n="home.appRating.note"></p>
+  <div class="star-pick" id="starPick">
+   <button type="button" data-star="1" onclick="pickStar(1)">★</button>
+   <button type="button" data-star="2" onclick="pickStar(2)">★</button>
+   <button type="button" data-star="3" onclick="pickStar(3)">★</button>
+   <button type="button" data-star="4" onclick="pickStar(4)">★</button>
+   <button type="button" data-star="5" onclick="pickStar(5)">★</button>
+  </div>
+  <textarea id="reviewComment" maxlength="500" data-i18n-ph="home.appRating.ph"></textarea>
+  <div class="review-row">
+   <button class="primary" id="reviewSubmit" onclick="submitReview()" data-i18n="home.appRating.send"></button>
+   <button class="ghost" onclick="closeReview()" data-i18n="home.appRating.cancel"></button>
+  </div>
+  <div id="reviewStatus"></div>
+ </div>
+</div>
+
+<footer>
+ <div class="logo" translate="no">LOKA</div>
+ <p data-i18n="footer.tagline"></p>
+ <p class="privacy" data-i18n="footer.privacy"></p>
+ <p><a href="/orders" style="color:#f5bd45" data-i18n="nav.orders"></a></p>
+ <p data-i18n="footer.rights"></p>
+</footer>
+
+<script>
+"use strict";
+
+/* Language lives in i18n.js. This page stores keys and calls t() at render time. */
+function lokaToggle(){ Loka.toggleLang(); }
+function refreshLoginButton(){
+ const b=document.getElementById("loginButton");
+ if(!b||b.dataset.state==="user") return;
+ b.textContent=t("nav.signIn");
+}
+window.LokaPage={ onLang:function(){
+ renderCategories();
+ renderProducts();
+ renderCart();
+ if(lastRating) renderRating(lastRating);
+ refreshLoginButton();
+ renderLuckBanner();
+}};
+
+/* Mainnet configuration */
+function isSandbox(){ return window.LOKA_NETWORK === "testnet"; }
+const API_APPROVE = "/api/pi/approve";
+const API_COMPLETE = "/api/pi/complete";
+const API_INCOMPLETE = "/api/pi/incomplete";
+const API_REVIEWS_LIST = "/api/reviews/list";
+const API_REVIEWS_CREATE = "/api/reviews/create";
+
+let piUser = null;
+let piAccessToken = null;
+let piSdkReady = false;
+let currentCategory = "All";
+const LUCK_HEART='<svg class="luck-heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 21s-7.2-4.6-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19.2 16.4 12 21 12 21z"/><path fill="rgba(255,255,255,.55)" d="M12 18.6s-5-3.3-6.6-6.5A3.6 3.6 0 0 1 12 9.4z"/></svg>';
+const LUCK_SPARKS='<span class="luck-spark" style="top:14px;left:22px"></span><span class="luck-spark s2" style="top:26px;right:26px"></span><span class="luck-spark s3" style="bottom:20px;left:34px"></span><span class="luck-spark s4" style="bottom:34px;right:18px"></span><span class="luck-spark s5" style="top:50%;left:10px"></span>';
+let cart = [];
+let paymentInProgress = false;
+let approvalFailed = false;
+let pendingIncomplete = null;
+
+let products = [];
+let tags = [];
+let productsLoaded = false;
+let myRating = 0;
+let myReview = null;
+
+async function loadProducts(){
+ try{
+  const response=await fetch("/api/products/list");
+  const data=await response.json().catch(()=>({}));
+  const rows=Array.isArray(data.products)?data.products:[];
+  products=rows.map(p=>({
+   id:Number(p.id),
+   name:p.name,
+   name_ar:p.name_ar||null,
+   name_en:p.name_en||null,
+   desc:p.description||"",
+   desc_ar:p.description_ar||null,
+   desc_en:p.description_en||null,
+   details:p.details||"",
+   details_ar:p.details_ar||null,
+   details_en:p.details_en||null,
+   price:Number(p.price),
+   category:p.category,
+   image_url:p.image_url||null,
+   image_url_en:p.image_url_en||null,
+   rating_avg:Number(p.rating_avg)||0,
+   rating_count:Number(p.rating_count)||0
+  }));
+  tags=Array.isArray(data.tags)?data.tags:[];
+ }catch(error){
+  console.error("Products load:",error);
+  products=[];
+ }
+ productsLoaded=true;
+}
+
+function trackVisit(){
+ try{
+  let vid=localStorage.getItem("loka_vid");
+  if(!vid){ vid=Date.now().toString(36)+Math.random().toString(36).slice(2,10); localStorage.setItem("loka_vid",vid); }
+  const payload=JSON.stringify({path:location.pathname,visitorId:vid});
+  if(navigator.sendBeacon){
+   navigator.sendBeacon("/api/stats?op=hit",new Blob([payload],{type:"application/json"}));
+  }else{
+   fetch("/api/stats?op=hit",{method:"POST",headers:{"Content-Type":"application/json"},body:payload,keepalive:true}).catch(function(){});
+  }
+ }catch(e){}
+}
+
+function trackLogin(){
+ try{
+  if(!piAccessToken)return;
+  fetch("/api/stats?op=login",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+piAccessToken},body:"{}"}).catch(function(){});
+ }catch(e){}
+}
+
+function setStatus(message){
+ document.getElementById("status").textContent=message;
+}
+
+function starsText(value){
+ const full=Math.max(0,Math.min(5,Math.round(Number(value)||0)));
+ return "★★★★★".slice(0,full)+"☆☆☆☆☆".slice(0,5-full);
+}
+
+async function loadReviews(){
+ try{
+  const headers={};
+  if(piAccessToken)headers.Authorization="Bearer "+piAccessToken;
+  const response=await fetch(API_REVIEWS_LIST,{headers});
+  const data=await response.json().catch(()=>({}));
+  renderRating(data);
+ }catch(error){
+  console.error("Reviews load:",error);
+ }
+}
+
+let lastRating=null;
+function renderRating(data){
+ lastRating=data;
+ const average=Number(data&&data.average)||0;
+ const count=Number(data&&data.count)||0;
+ document.getElementById("ratingAvg").textContent=count?average.toFixed(1)+" / 5":"—";
+ document.getElementById("ratingStars").textContent=count?starsText(average):"";
+ document.getElementById("ratingCount").textContent=count?(count===1?t("home.appRating.one"):t("home.appRating.count",{n:count})):t("home.appRating.none");
+ myReview=data&&data.mine?data.mine:null;
+ myRating=myReview?(Number(myReview.stars)||0):0;
+ const button=document.getElementById("reviewButton");
+ button.hidden=!piUser;
+ button.textContent=myReview?t("home.appRating.edit"):t("home.appRating.rate");
+}
+
+function sellNow(){
+ if(!piUser){
+  setStatus(t("auth.needSell"));
+  loginPi();
+  return;
+ }
+ location.href="/sell";
+}
+
+function openReview(){
+ if(!piUser){
+  setStatus(t("auth.needRate"));
+  return;
+ }
+ pickStar(myRating);
+ document.getElementById("reviewComment").value=myReview&&myReview.comment?myReview.comment:"";
+ document.getElementById("reviewStatus").textContent="";
+ document.getElementById("reviewModal").classList.add("open");
+}
+
+function closeReview(){
+ document.getElementById("reviewModal").classList.remove("open");
+}
+
+function pickStar(value){
+ myRating=value;
+ document.querySelectorAll("#starPick button").forEach(function(b){
+  b.classList.toggle("on",Number(b.dataset.star)<=value);
+ });
+}
+
+async function submitReview(){
+ if(!(myRating>=1&&myRating<=5)){
+  document.getElementById("reviewStatus").textContent=t("home.appRating.stars");
+  return;
+ }
+ const button=document.getElementById("reviewSubmit");
+ button.disabled=true;button.textContent=t("home.appRating.sending");
+ try{
+  const response=await fetch(API_REVIEWS_CREATE,{
+   method:"POST",
+   headers:{"Content-Type":"application/json",Authorization:"Bearer "+piAccessToken},
+   body:JSON.stringify({stars:myRating,comment:document.getElementById("reviewComment").value})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   throw new Error(Loka.errorText(data.code||data.error));
+  }
+  closeReview();
+  await loadReviews();
+ }catch(error){
+  document.getElementById("reviewStatus").textContent=error.message;
+ }finally{
+  button.disabled=false;button.textContent=t("home.appRating.send");
+ }
+}
+
+function lokaEnsureSandbox(){
+ /* The Pi SDK decides sandbox mode from ?sandbox=true or the Pi Browser ancestor origin,
+    not from init({sandbox}). A testnet app opened by URL needs the query flag once. */
+ try{
+  if(!isSandbox()) return false;
+  if(new URLSearchParams(location.search).get("sandbox")==="true") return false;
+  if(sessionStorage.getItem("loka_sandbox_redirect")==="1") return false;
+  sessionStorage.setItem("loka_sandbox_redirect","1");
+  const url=new URL(location.href);
+  url.searchParams.set("sandbox","true");
+  location.replace(url.toString());
+  return true;
+ }catch(e){ console.error("sandbox flag:",e); return false; }
+}
+async function initPi(){
+  if(lokaEnsureSandbox()) return;
+ if(!window.Pi){
+  setStatus(t("auth.openApp"));
+  return;
+ }
+ try{
+  await window.Pi.init({version:"2.0",sandbox:isSandbox()});
+  piSdkReady=true;
+  /* Pi SDK ready: nothing to show */
+ }catch(error){
+  console.error("Pi initialization:",error);
+  setStatus(t("error.generic"));
+ }
+}
+
+function renderProducts(){
+ const query=(document.getElementById("search").value||"").trim().toLowerCase();
+ const shown=products.filter(p=>
+  (currentCategory==="All"||p.category===currentCategory)&&
+  (pName(p).toLowerCase().includes(query)||pDesc(p).toLowerCase().includes(query))
+ );
+ if(!shown.length){
+  document.getElementById("products").innerHTML=`<p class="empty">${productsLoaded?t("products.empty"):t("products.loading")}</p>`;
+  return;
+ }
+ document.getElementById("products").innerHTML=shown.map(p=>`
+  <article class="product">
+   <a class="product-link" href="/product?id=${p.id}" aria-label="${escapeHTML(pName(p))}">
+    <div class="product-art">${pImage(p)?`<img class="product-img" src="${escapeHTML(pImage(p))}" alt="${escapeHTML(pName(p))}" loading="lazy" onerror="this.style.display='none'">`:"🛍️"}</div>
+   </a>
+   <div class="product-info">
+    <h3><a class="product-name" href="/product?id=${p.id}">${escapeHTML(pName(p))}</a></h3>
+    <p>${escapeHTML(pDesc(p))}</p>
+    ${p.rating_count?`<div class="rating-mini"><span class="stars">${starsText(p.rating_avg)}</span> ${p.rating_avg} · ${Loka.count("reviews",p.rating_count)}</div>`:""}
+    <div class="price">${p.price} Pi</div>
+    <button class="add" onclick="addToCart(${p.id})">${t("product.add")}</button>
+   </div>
+  </article>
+ `).join("");
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function filterProducts(category,button){
+ currentCategory=category;
+ document.querySelectorAll(".category").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ renderProducts();
+}
+
+function productById(id){
+ return products.find(p=>p.id===id)||null;
+}
+
+function cartTotal(){
+ return cart.reduce((sum,l)=>{const p=productById(l.id);return p?sum+p.price*l.qty:sum;},0);
+}
+
+function saveCart(){
+ try{localStorage.setItem("loka_cart",JSON.stringify(cart));}catch(e){}
+}
+
+function loadCart(){
+ try{
+  const raw=localStorage.getItem("loka_cart");
+  if(!raw)return;
+  const saved=JSON.parse(raw);
+  if(!Array.isArray(saved))return;
+  cart=saved.filter(l=>l&&productById(l.id)&&Number(l.qty)>0).map(l=>({id:l.id,qty:Math.floor(Number(l.qty))}));
+ }catch(e){}
+}
+
+function addToCart(id){
+ if(paymentInProgress)return;
+ const product=productById(id);
+ if(!product)return;
+ const line=cart.find(l=>l.id===id);
+ if(line){line.qty+=1;}else{cart.push({id:id,qty:1});}
+ saveCart();
+ renderCart();
+ setStatus(t("cart.added"));
+}
+
+function removeItem(index){
+ if(paymentInProgress)return;
+ cart.splice(index,1);
+ saveCart();
+ renderCart();
+}
+
+function renderCart(){
+ const area=document.getElementById("cartItems");
+ if(!cart.length){
+  area.textContent=t("cart.empty");
+ }else{
+  area.innerHTML=cart.map((l,i)=>{
+   const p=productById(l.id);
+   if(!p)return "";
+   return `
+   <div class="cart-line">
+    <span>${escapeHTML(t("cart.line",{name:p.name,qty:l.qty,amount:(p.price*l.qty).toFixed(2)}))}</span>
+    <button class="remove" onclick="removeItem(${i})">${t("cart.remove")}</button>
+   </div>
+  `;
+  }).join("");
+ }
+ const total=cartTotal();
+ document.getElementById("total").textContent=total.toFixed(2)+" Pi";
+ document.getElementById("payButton").disabled=(total<=0);
+}
+
+async function loginPi(){
+ if(piUser||!piSdkReady){
+  setStatus(t("auth.openApp"));
+  return;
+ }
+ const button=document.getElementById("loginButton");
+ button.disabled=true;button.textContent=t("nav.signingIn");const authTimer=setTimeout(()=>{if(piUser)return;const b=document.getElementById("loginButton");b.disabled=false;b.dataset.state="";b.removeAttribute("dir");b.removeAttribute("title");b.textContent=t("nav.signIn");document.getElementById("status").innerHTML='<div>'+escapeHTML(t("auth.openLink"))+'</div><div><a href="https://'+escapeHTML(location.host)+'" style="color:#f5bd45" translate="no">'+escapeHTML(location.host)+'</a></div>';},8000);
+ try{
+  const auth=await window.Pi.authenticate(
+   ["username","payments"],
+   onIncompletePaymentFound
+  );
+  if(!auth||!auth.user||!auth.accessToken){
+   throw new Error(t("auth.incomplete"));
+  }
+  piUser=auth.user;
+  piAccessToken=auth.accessToken;
+  button.dataset.state="user";button.textContent=piUser.username;button.setAttribute("dir","ltr");button.title="Pi: "+piUser.username;clearTimeout(authTimer);
+  setStatus(t("auth.signedIn"));
+  trackLogin();
+  loadReviews();
+  resolveIncomplete();
+ }catch(error){
+  console.error("Pi login:",error);
+  button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn");clearTimeout(authTimer);setStatus(t("auth.failed",{msg:error.message}));
+ }finally{
+  if(!piUser)button.disabled=false;
+ }
+}
+
+function onIncompletePaymentFound(payment){
+ console.warn("Incomplete Pi payment:",payment);
+ pendingIncomplete=(payment&&payment.identifier)?payment.identifier:null;
+ setStatus(t("auth.incompletePayment"));
+}
+
+async function resolveIncomplete(){
+ if(!pendingIncomplete||!piAccessToken)return;
+ const id=pendingIncomplete;
+ pendingIncomplete=null;
+ try{
+  const r=await sendToBackend(API_INCOMPLETE,{paymentId:id});
+  if(r&&r.resolved)setStatus(t("auth.incompleteChecked"));
+  else setStatus(t("auth.incompleteNeedsReview"));
+ }catch(error){
+  console.error("Incomplete payment:",error);
+  setStatus(t("auth.incompleteFailed",{msg:error.message}));
+ }
+}
+
+async function sendToBackend(endpoint,payload){
+ if(!piAccessToken)throw new Error(t("pay.signInFirst"));
+ const response=await fetch(endpoint,{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json",
+   "Authorization":"Bearer "+piAccessToken
+  },
+  body:JSON.stringify(payload)
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok){
+  console.error("API error:",response.status,data);
+  const code=(data&&typeof data.code==="string")?data.code:(typeof data.error==="string"?data.error:(data&&data.error&&data.error.code));
+  throw new Error(Loka.errorText(code)+" ("+response.status+")");
+ }
+ if(data.success===false)throw new Error(Loka.errorText(data.code||data.error));
+ return data;
+}
+
+function setPaymentButton(disabled,label){
+ const button=document.getElementById("payButton");
+ button.disabled=disabled;
+ button.textContent=label;
+}
+
+function showOrder(paymentId,txid,total,items){
+ const box=document.getElementById("orderBox");
+ const det=document.getElementById("orderDetails");
+ const lines=(items||[]).map(l=>{const p=productById(l.id);return p?(escapeHTML(pName(p))+" × "+l.qty):"";}).filter(Boolean);
+ const sep=Loka.lang==="ar"?"\u060C ":", ";
+ det.innerHTML=`
+  <div class="order-line">${escapeHTML(t("order.products"))} ${lines.join(sep)}</div>
+  <div class="order-line">${escapeHTML(t("order.amount"))} ${Number(total).toFixed(2)} Pi</div>
+  <div class="order-line">${escapeHTML(t("order.txid"))} ${escapeHTML(String(txid||""))}</div>
+  <div class="order-line">${escapeHTML(t("order.paymentId"))} ${escapeHTML(String(paymentId||""))}</div>
+ `;
+ box.hidden=false;
+}
+
+function closeOrder(){
+ document.getElementById("orderBox").hidden=true;
+}
+
+async function payWithPi(){
+ if(paymentInProgress)return;
+ if(cartTotal()<=0){
+  setStatus(t("pay.cartEmpty"));
+  return;
+ }
+ if(!piUser||!piAccessToken){
+  setStatus(t("pay.signInFirst"));
+  return;
+ }
+ if(!window.Pi||!piSdkReady){
+  setStatus(t("pay.sdkNotReady"));
+  return;
+ }
+
+ const total=cartTotal();
+ if(!Number.isFinite(total)||total<=0){
+  setStatus(t("pay.invalidAmount"));
+  return;
+ }
+
+ paymentInProgress=true;
+ approvalFailed=false;
+ setPaymentButton(true,t("pay.preparing"));
+ const order={
+  products:cart.map(l=>({id:l.id,qty:l.qty})),
+  total:total,
+  username:piUser.username,
+  network:"mainnet"
+ };
+
+ try{
+  await window.Pi.createPayment({
+   amount:total,
+   memo:"Loka order",
+   metadata:order
+  },{
+   onReadyForServerApproval:async paymentId=>{
+    try{
+     if(approvalFailed)return;
+     setStatus(t("pay.approving"));
+     await sendToBackend(API_APPROVE,{paymentId});
+     setStatus(t("pay.approved"));
+    }catch(error){
+     approvalFailed=true;
+     console.error("Pi approval error:",error);
+     setStatus(t("pay.approveFailed",{msg:error.message}));
+    }
+   },
+
+   onReadyForServerCompletion:async(paymentId,txid)=>{
+    try{
+     if(approvalFailed){
+      setStatus(t("pay.notApproved"));
+      return;
+     }
+     setStatus(t("pay.confirming"));
+     const result=await sendToBackend(API_COMPLETE,{paymentId,txid});
+     if(result.completed!==true){
+      throw new Error(t("pay.notConfirmed"));
+     }
+     showOrder(paymentId,txid,total,order.products);
+     if(result.luck&&(result.luck.ar||result.luck.en)){
+      const box=document.getElementById("orderBox");
+      const line=Loka.lang==="en"?(result.luck.en||result.luck.ar):(result.luck.ar||result.luck.en);
+      const title=t("home.luck.title");
+      if(box){ box.hidden=false; box.innerHTML='<div class="luck-card">'+LUCK_SPARKS+LUCK_HEART+'<p class="luck-msg">'+line+'</p></div><h3 style="margin-top:14px">'+title+'</h3>'; }
+     }
+     if(Array.isArray(result.delivery)&&result.delivery.length){
+      const box=document.getElementById("orderBox");
+      const items=result.delivery.filter(function(d){return d&&String(d.text||"").trim();});
+      if(box&&items.length){
+       box.hidden=false;
+       let html='<div class="delivery"><h3>'+escapeHTML(t("order.yourItem"))+'</h3>';
+       items.forEach(function(d){
+        const raw=String(d.text||"").trim();
+        const isLink=/^https?:\/\/\S+$/i.test(raw);
+        const body=isLink
+          ? '<a href="'+escapeHTML(raw)+'" target="_blank" rel="noopener" style="word-break:break-all">'+escapeHTML(raw)+'</a>'
+          : '<div class="delivery-text">'+escapeHTML(raw)+'</div>';
+        html+='<div class="delivery-item"><div class="delivery-name">'+escapeHTML(d.name||"")+'</div>'+body+'</div>';
+       });
+       html+='<div class="note">'+escapeHTML(t("order.keep"))+'</div></div>';
+       box.insertAdjacentHTML("beforeend",html);
+      }
+     }
+     cart=[];
+     saveCart();
+     renderCart();
+     setStatus(t("pay.confirmed"));
+    }catch(error){
+     console.error("Pi completion error:",error);
+     setStatus(t("pay.confirmFailed",{msg:error.message}));
+    }finally{
+     paymentInProgress=false;
+     setPaymentButton(false,t("cart.pay"));
+    }
+   },
+
+   onCancel:paymentId=>{
+    console.log("Payment cancelled:",paymentId);
+    paymentInProgress=false;
+    setPaymentButton(false,t("cart.pay"));
+    setStatus(t("pay.cancelled"));
+   },
+
+   onError:(error,payment)=>{
+    console.error("Pi payment error:",error,payment);
+    paymentInProgress=false;
+    setPaymentButton(false,t("cart.pay"));
+    setStatus(t("pay.error",{msg:(error&&error.message)||String(error)}));
+   }
+  });
+ }catch(error){
+  console.error("Create payment error:",error);
+  paymentInProgress=false;
+  setPaymentButton(false,t("cart.pay"));
+  setStatus(t("pay.startError",{msg:error.message}));
+ }
+}
+
+function pName(p){ return Loka.lang==="en" ? (p.name_en||p.name||"") : (p.name_ar||p.name||""); }function pDesc(p){ return Loka.lang==="en" ? (p.desc_en||p.desc||"") : (p.desc_ar||p.desc||""); }
+/* One image per language: the English card when it exists, otherwise the shared one. */
+function pImage(p){ return Loka.lang==="en" ? (p.image_url_en||p.image_url||"") : (p.image_url||p.image_url_en||""); }
+
+function renderCategories(){
+ const box=document.getElementById("categories");
+ if(!box) return;
+ const list=[{slug:"all"}].concat((tags.length?tags:[{slug:"digital"},{slug:"services"},{slug:"design"},{slug:"other"}]).filter(function(tg){return String(tg.slug||"")!=="all";}));
+ box.innerHTML=list.map(function(tg,index){
+  const slug=String(tg.slug||"all");
+  const label=Loka.lang==="en"?(tg.name_en||t("tag."+slug)):(tg.name_ar||t("tag."+slug));
+  const active=slug==="all"?" active":"";
+  return '<button class="category'+active+'" data-cat="'+escapeHTML(slug)+'" onclick="filterProducts(this.dataset.cat,this)">'+escapeHTML(label)+'</button>';
+ }).join("");
+}
+
+renderCategories();
+renderProducts();
+renderCart();
+loadProducts().then(()=>{loadCart();renderCategories();renderProducts();renderCart();renderLuckBanner();});
+
+function renderLuckBanner(){
+ const area=document.getElementById("luckBanner");
+ if(!area)return;
+ const luck=products.find(function(p){return String(p.category||"").trim().toLowerCase()==="luck";});
+ if(!luck){area.innerHTML="";return;}
+ const title=t("home.luck.title");
+ const sub=t("home.luck.banner",{price:Number(luck.price)});
+ area.innerHTML='<section><a class="luck-banner" href="/product?id='+luck.id+'"><span class="luck-title">'+escapeHTML(title)+'</span><span class="luck-sub">'+escapeHTML(sub)+'</span></a></section>';
+}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){Loka.resolveNetwork().then(initPi).then(()=>{trackVisit();loadReviews();loginPi();});});}else{Loka.resolveNetwork().then(initPi).then(()=>{trackVisit();loadReviews();loginPi();});}
+</script>
+</body>
+</html>

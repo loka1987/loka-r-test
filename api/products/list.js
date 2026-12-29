@@ -123,7 +123,7 @@ export default async function handler(req, res) {
   const P = process.env.SUPABASE_TABLE_PREFIX || '';
   try {
     const r = await fetch(
-      `${url}/rest/v1/${P}products?select=id,seller_name,name,name_ar,name_en,description,description_ar,description_en,details,details_ar,details_en,price,category,image_url,status,created_at&status=eq.active&order=created_at.desc&limit=200`,
+      `${url}/rest/v1/${P}products?select=id,seller_name,name,name_ar,name_en,description,description_ar,description_en,details,details_ar,details_en,price,category,image_url,image_url_en,status,created_at&status=eq.active&order=created_at.desc&limit=200`,
       { headers }
     );
     if (!r.ok) {

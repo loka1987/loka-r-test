@@ -250,7 +250,7 @@ function render(data){
 
  document.getElementById("body").innerHTML=
   '<div class="top">'
-  +'<div class="hero-wrap">'+(product.image_url?'<img class="hero-img" src="'+escapeHTML(product.image_url)+'" alt="'+escapeHTML(product.name)+'" onerror="this.style.display=\'none\'">':'')+'</div>'
+  +'<div class="hero-wrap">'+(pImage(product)?'<img class="hero-img" src="'+escapeHTML(pImage(product))+'" alt="'+escapeHTML(pName(product))+'" onerror="this.style.display=\'none\'">':'')+'</div>'
   +'<div class="info">'
   +'<h1>'+escapeHTML(pName(product))+'</h1>'
   +'<div class="price" dir="ltr">'+Number(product.price)+' Pi</div>'
@@ -279,6 +279,8 @@ function scrollToBuy(){
 function pName(p){ return Loka.lang==="en" ? (p.name_en||p.name||"") : (p.name_ar||p.name||""); }
 function pDesc(p){ return Loka.lang==="en" ? (p.description_en||p.description||"") : (p.description_ar||p.description||""); }
 function pDetails(p){ return Loka.lang==="en" ? (p.details_en||p.details||"") : (p.details_ar||p.details||""); }
+/* One image per language: the English card when it exists, otherwise the shared one. */
+function pImage(p){ return Loka.lang==="en" ? (p.image_url_en||p.image_url||"") : (p.image_url||p.image_url_en||""); }
 
 function luckLine(){
  if(!luckTexts) return "";

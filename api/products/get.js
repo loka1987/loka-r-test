@@ -31,7 +31,7 @@ export default async function handler(req, res) {
 
   try {
     const pRes = await fetch(
-      `${url}/rest/v1/products?select=id,seller_uid,seller_name,name,name_ar,name_en,description,description_ar,description_en,details,details_ar,details_en,price,category,image_url,status,created_at&id=eq.${id}&limit=1`,
+      `${url}/rest/v1/products?select=id,seller_uid,seller_name,name,name_ar,name_en,description,description_ar,description_en,details,details_ar,details_en,price,category,image_url,image_url_en,status,created_at&id=eq.${id}&limit=1`,
       { headers }
     );
     if (!pRes.ok) return res.status(502).json({ code: 'store_unavailable' });
