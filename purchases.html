@@ -46,7 +46,6 @@ footer a{color:var(--gold);text-decoration:none}
  <h1 data-i18n="purchases.title"></h1>
  <p class="hint" data-i18n="purchases.subtitle"></p>
  <div id="status"></div>
- <p class="hint" data-i18n="purchases.autoNote"></p>
  <div id="list"></div>
 </main>
 <footer>
@@ -73,14 +72,13 @@ function productName(o){
 }
 
 function statusText(status){
- if(status==="paid_held"||status==="paid") return Loka.t("purchases.held");
- if(status==="delivered") return Loka.t("purchases.delivered");
- if(status==="released") return Loka.t("purchases.released");
+ if(status==="paid"||status==="paid_held") return Loka.t("purchases.paid");
+ if(status==="delivered"||status==="released") return Loka.t("purchases.delivered");
  if(status==="pending"||status==="pending_payment") return Loka.t("purchases.pending");
  return String(status||"");
 }
 
-/* The buyer's word is what moves the money, so it is one deliberate tap. */
+/* The buyer confirms the delivery; it is one deliberate tap. */
 async function confirmReceipt(orderId,button){
  const saved=savedSession();
  if(!saved) return;
@@ -88,7 +86,7 @@ async function confirmReceipt(orderId,button){
  try{
   const r=await fetch("/api/products/list?op=confirm",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+saved.token},body:JSON.stringify({order_id:orderId})});
   const data=await r.json().catch(()=>({}));
-  if(r.ok&&data.status==="released") setStatus(Loka.t("purchases.confirmed"));
+  if(r.ok&&data.status==="delivered") setStatus(Loka.t("purchases.confirmed"));
   else setStatus(Loka.t("purchases.confirmFailed"));
   await load();
  }catch(e){
@@ -111,7 +109,7 @@ function render(orders){
    +'<div class="meta">'+esc(Loka.t("purchases.amount"))+': <span class="money">'+money(o.amount)+' Pi</span>'
    +' · '+esc(Loka.t("purchases.date"))+': '+esc(when)
    +' · '+esc(Loka.t("purchases.status"))+': '+esc(statusText(o.status))+'</div>'
-   +(o.status==="paid_held"
+   +((o.status==="paid"||o.status==="paid_held")
       ? '<button class="primary" onclick="confirmReceipt('+o.id+',this)">'+esc(Loka.t("purchases.confirm"))+'</button> '
       : '')
    +'<button class="primary" onclick="toggleDelivery('+i+',this)">'+esc(Loka.t("purchases.show"))+'</button>'
