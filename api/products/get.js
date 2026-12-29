@@ -68,7 +68,7 @@ export default async function handler(req, res) {
           mine = Array.isArray(found) && found[0] ? found[0] : null;
         }
         const oRes = await fetch(
-          `${url}/rest/v1/${P}orders?select=id,memo&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${id}&status=eq.paid&limit=1`,
+          `${url}/rest/v1/${P}orders?select=id,memo&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${id}&status=in.(paid,paid_held,delivered,released)&limit=1`,
           { headers }
         );
         if (oRes.ok) {

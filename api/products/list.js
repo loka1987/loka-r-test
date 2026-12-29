@@ -3,6 +3,7 @@
 import { verifyUser } from '../pi/approve.js';
 import { isOwner } from '../../lib/owner.js';
 import { isLuckCategory, luckPair, loadLuckMessages } from '../../lib/luck.js';
+import { releaseOrder, dueForAutoRelease, sellerShare, payoutConfigured, autoReleaseDays } from '../../lib/payout.js';
 
 const FEE_PERCENT = 10; // the platform's share of every sale
 
@@ -199,11 +200,111 @@ async function myOrders(req, res) {
   }
 }
 
+// POST ?op=confirm — the buyer says the delivery arrived. That releases the
+// seller's share; the amount comes from the order row, never from the browser.
+async function confirmReceipt(req, res) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (!url || !key) return res.status(503).json({ code: 'store_not_configured' });
+  const user = await verifyUser(bearerToken(req));
+  if (!user) return res.status(401).json({ code: 'unauthorized' });
+  const P = process.env.SUPABASE_TABLE_PREFIX || '';
+  const env = { url, key, P };
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  const orderId = Number(body.order_id);
+  if (!Number.isFinite(orderId) || orderId <= 0) return res.status(400).json({ code: 'invalid_order' });
+
+  const r = await fetch(
+    `${url}/rest/v1/${P}orders?select=id,payment_id,product_id,amount,total_amount,quantity,status,buyer_uid,seller_uid,created_at&id=eq.${orderId}&limit=1`,
+    { headers }
+  );
+  const rows = r.ok ? await r.json().catch(() => []) : [];
+  const order = rows && rows[0];
+  if (!order) return res.status(404).json({ code: 'not_found' });
+  if (String(order.buyer_uid) !== String(user.uid)) return res.status(403).json({ code: 'not_your_order' });
+  if (order.status === 'released') return res.status(200).json({ ok: true, code: 'already_released' });
+  if (order.status !== 'paid_held') return res.status(409).json({ code: 'wrong_status', status: order.status });
+
+  const marked = await fetch(`${url}/rest/v1/${P}orders?id=eq.${orderId}`, {
+    method: 'PATCH',
+    headers: { ...headers, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ status: 'delivered' }),
+  }).catch(() => null);
+  if (!marked || !marked.ok) return res.status(502).json({ code: 'store_unavailable' });
+
+  const released = await releaseOrder(env, { ...order, status: 'delivered' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({
+    ok: !!released.ok,
+    status: released.ok ? 'released' : 'delivered',
+    code: released.code || null,
+    payout: released.payout || null,
+    seller_share: sellerShare(order),
+    wallet_configured: payoutConfigured(),
+  });
+}
+
+// POST ?op=release — the timed release: a held order the buyer never answered is
+// paid out after the window. Also the manual trigger for the owner.
+async function releaseSweep(req, res) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (!url || !key) return res.status(503).json({ code: 'store_not_configured' });
+  const P = process.env.SUPABASE_TABLE_PREFIX || '';
+  const env = { url, key, P };
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+
+  const token = String(req.headers['x-release-token'] || (req.query && req.query.k) || '').trim();
+  let allowed = false;
+  if (token) {
+    const expected = await readSettingFor(env, 'stats_token');
+    allowed = !!expected && token === expected;
+  }
+  if (!allowed) {
+    const user = await verifyUser(bearerToken(req));
+    allowed = !!(user && (await isOwner(env, user)));
+  }
+  if (!allowed) return res.status(401).json({ code: 'unauthorized' });
+
+  const r = await fetch(
+    `${url}/rest/v1/${P}orders?select=id,payment_id,product_id,amount,total_amount,quantity,status,buyer_uid,seller_uid,created_at&status=eq.paid_held&order=created_at.asc&limit=50`,
+    { headers }
+  );
+  const rows = r.ok ? await r.json().catch(() => []) : [];
+  const due = rows.filter((o) => dueForAutoRelease(o));
+  const done = [];
+  for (const order of due) {
+    const out = await releaseOrder(env, order, { autoRelease: true });
+    done.push({ id: order.id, ok: out.ok, code: out.code, payout: out.payout || null });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({
+    checked: rows.length,
+    due: due.length,
+    released: done,
+    window_days: autoReleaseDays(),
+    wallet_configured: payoutConfigured(),
+  });
+}
+
+async function readSettingFor(env, key) {
+  const r = await fetch(
+    `${env.url}/rest/v1/${env.P}app_settings?select=value&key=eq.${encodeURIComponent(key)}&limit=1`,
+    { headers: { apikey: env.key, Authorization: `Bearer ${env.key}` } }
+  );
+  if (!r.ok) return '';
+  const rows = await r.json().catch(() => []);
+  return rows && rows[0] ? String(rows[0].value || '') : '';
+}
+
 export default async function handler(req, res) {
   const op = String((req.query && req.query.op) || '').toLowerCase();
   if (op === 'orders') return sellerOrders(req, res);
   if (op === 'owner') return whoAmI(req, res);
   if (op === 'myorders') return myOrders(req, res);
+  if (op === 'confirm') return confirmReceipt(req, res);
+  if (op === 'release') return releaseSweep(req, res);
   if (req.method !== 'GET') {
     return res.status(405).json({ code: 'method_not_allowed' });
   }

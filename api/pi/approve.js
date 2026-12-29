@@ -57,7 +57,7 @@ async function alreadyBoughtLuck(user, metadata) {
   const luck = (rows || []).find((row) => String(row.category || '').trim().toLowerCase() === 'luck');
   if (!luck) return false;
   const oRes = await fetch(
-    `${env.url}/rest/v1/${prefix}orders?select=id&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${luck.id}&status=eq.paid&limit=1`,
+    `${env.url}/rest/v1/${prefix}orders?select=id&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${luck.id}&status=in.(paid,paid_held,delivered,released)&limit=1`,
     { headers }
   );
   if (!oRes.ok) return false;

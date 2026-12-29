@@ -102,7 +102,7 @@ async function recordOrder({ payment, user, items, amount }) {
       amount: product ? Math.round(Number(product.price) * qty * 100) / 100 : null,
       total_amount: amount,
       memo: payment.memo || null,
-      status: 'paid',
+      status: 'paid_held',
     };
   });
   if (!rows.length) return { skipped: true };
@@ -114,7 +114,7 @@ async function recordOrder({ payment, user, items, amount }) {
     {
       method: 'PATCH',
       headers: { ...headers, Prefer: 'return=representation' },
-      body: JSON.stringify({ status: 'paid', txid: rows[0].txid, total_amount: amount }),
+      body: JSON.stringify({ status: 'paid_held', txid: rows[0].txid, total_amount: amount }),
     }
   );
   const patched = paidPatch.ok ? await paidPatch.json().catch(() => []) : [];
