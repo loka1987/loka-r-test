@@ -60,6 +60,7 @@
       "search.ph": "ابحث عن منتج...",
       "products.loading": "جارٍ تحميل المنتجات...",
       "products.empty": "مفيش منتجات في القسم ده.",
+      "products.noSearch": "مفيش منتجات مطابقة لبحثك.",
 
       "product.loading": "جارٍ تحميل المنتج...",
       "product.notFound": "المنتج غير موجود.",
@@ -296,6 +297,7 @@
       "search.ph": "Search products...",
       "products.loading": "Loading products...",
       "products.empty": "No products in this category.",
+      "products.noSearch": "No products match your search.",
 
       "product.loading": "Loading the product...",
       "product.notFound": "Product not found.",

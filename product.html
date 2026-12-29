@@ -253,7 +253,7 @@ function render(data){
   +'<div class="hero-wrap">'+(pImage(product)?'<img class="hero-img" src="'+escapeHTML(pImage(product))+'" alt="'+escapeHTML(pName(product))+'" onerror="this.style.display=\'none\'">':'')+'</div>'
   +'<div class="info">'
   +'<h1>'+escapeHTML(pName(product))+'</h1>'
-  +'<div class="price" dir="ltr">'+Number(product.price)+' Pi</div>'
+  +'<div class="price"><bdi dir="ltr">'+Number(product.price)+' Pi</bdi></div>'
   +'<div class="pi-note">'+escapeHTML(t("product.priceNote"))+'</div>'
   +'<div class="rate-line"><span class="stars">'+starsText(rating.average)+'</span><span>'+(rating.count?t("product.ratingLine",{avg:rating.average.toFixed(1),n:Loka.count("reviews",rating.count)}):t("product.noRatings"))+'</span></div>'
   +'<div class="meta"><span class="chip">'+escapeHTML(tagLabel(product.category))+'</span><span class="chip">'+escapeHTML(t("product.seller"))+' <span translate="no">'+escapeHTML(product.seller_name||"LOKA")+'</span></span></div>'

@@ -109,8 +109,35 @@ async function fetchSummary(){
  return null;
 }
 
+function setStatusText(text){
+ const el=document.getElementById("status");
+ if(el) el.textContent=text;
+}
+
 function render(data){
- const s=data.stats||{};
+ const s=(data&&data.stats)||{};
+ const grid=document.getElementById("grid");
+ if(!grid) return;
+ grid.innerHTML=
+  card("stats.visitorsToday",fmt(s.today_visitors))+
+  card("stats.totalVisitors",fmt(s.total_visitors))+
+  card("stats.piUsers",fmt(s.pi_users));
+ const list=Array.isArray(data&&data.users)?data.users:[];
+ const box=document.getElementById("users");
+ if(box) box.innerHTML=list.length
+  ? list.map(function(u){ return '<span class="u">'+esc(u.user_name||"")+'</span>'; }).join("")
+  : '<span class="empty">'+esc(t("stats.none"))+'</span>';
+ setStatusText(t("stats.lastUpdated",{when:new Date().toLocaleString(Loka.lang==="en"?"en-GB":"ar-EG")}));
+}
+
+async function start(){
+ if(lokaEnsureSandbox()) return;
+ setStatusText(t("stats.checking"));
+ if(!tokenFromUrl()) await piLogin();
+ let data=null;
+ try{ data=await fetchSummary(); }catch(error){ console.error("stats summary:",error); }
+ if(!data||!data.stats){ notFound(); return; }
+ lastSummary=data;
  render(data);
 }
 

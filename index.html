@@ -111,6 +111,28 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 .lang{background:#2a2040;color:var(--gold);font-size:13px;padding:9px 12px;border-radius:10px;white-space:nowrap}
 </style>
 <style>.testnet-badge{position:fixed;bottom:10px;inset-inline-start:10px;z-index:99;background:#7a243f;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
+<style>
+/* --- layout and bidi fixes --- */
+.category{white-space:nowrap}
+.products{align-items:stretch}
+.product{display:flex;flex-direction:column}
+.product-info{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
+.product-info p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:6px 0}
+.price{text-align:start;margin-top:auto}
+.product-info .add{margin-top:10px}
+.cart-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cart-line .cart-name{flex:1 1 120px;min-width:0;overflow-wrap:anywhere}
+.cart-qty{color:var(--muted);white-space:nowrap}
+#total{direction:ltr;unicode-bidi:isolate}
+#loginButton{white-space:nowrap;flex:0 0 auto;overflow:visible;text-overflow:clip}
+@media(max-width:600px){
+ header{gap:8px}
+ .logo{flex:0 0 auto}
+ .header-actions{flex:1 1 auto;justify-content:flex-end;flex-wrap:nowrap;gap:6px}
+ #loginButton{font-size:12px;padding:8px 10px;line-height:1.2}
+ .lang{font-size:11px;padding:7px 8px}
+}
+</style>
 </head>
 
 <body>
@@ -224,7 +246,7 @@ const API_REVIEWS_CREATE = "/api/reviews/create";
 let piUser = null;
 let piAccessToken = null;
 let piSdkReady = false;
-let currentCategory = "All";
+let currentCategory = "all";
 const LUCK_HEART='<svg class="luck-heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M12 21s-7.2-4.6-9.3-9A5.3 5.3 0 0 1 12 6.6 5.3 5.3 0 0 1 21.3 12C19.2 16.4 12 21 12 21z"/><path fill="rgba(255,255,255,.55)" d="M12 18.6s-5-3.3-6.6-6.5A3.6 3.6 0 0 1 12 9.4z"/></svg>';
 const LUCK_SPARKS='<span class="luck-spark" style="top:14px;left:22px"></span><span class="luck-spark s2" style="top:26px;right:26px"></span><span class="luck-spark s3" style="bottom:20px;left:34px"></span><span class="luck-spark s4" style="bottom:34px;right:18px"></span><span class="luck-spark s5" style="top:50%;left:10px"></span>';
 let cart = [];
@@ -326,11 +348,6 @@ function renderRating(data){
 }
 
 function sellNow(){
- if(!piUser){
-  setStatus(t("auth.needSell"));
-  loginPi();
-  return;
- }
  location.href="/sell";
 }
 
@@ -399,7 +416,7 @@ function lokaEnsureSandbox(){
 async function initPi(){
   if(lokaEnsureSandbox()) return;
  if(!window.Pi){
-  setStatus(t("auth.openApp"));
+  /* Outside Pi Browser: say nothing until the person asks to sign in. */
   return;
  }
  try{
@@ -414,12 +431,14 @@ async function initPi(){
 
 function renderProducts(){
  const query=(document.getElementById("search").value||"").trim().toLowerCase();
- const shown=products.filter(p=>
-  (currentCategory==="All"||p.category===currentCategory)&&
-  (pName(p).toLowerCase().includes(query)||pDesc(p).toLowerCase().includes(query))
- );
+ const shown=products.filter(p=>{
+  const inCategory=currentCategory==="all"||catKey(p.category)===currentCategory;
+  const hay=(pName(p)+" "+pDesc(p)).toLowerCase();
+  return inCategory&&(!query||hay.includes(query));
+ });
  if(!shown.length){
-  document.getElementById("products").innerHTML=`<p class="empty">${productsLoaded?t("products.empty"):t("products.loading")}</p>`;
+  const message=!productsLoaded?t("products.loading"):(query?t("products.noSearch"):t("products.empty"));
+  document.getElementById("products").innerHTML=`<p class="empty">${escapeHTML(message)}</p>`;
   return;
  }
  document.getElementById("products").innerHTML=shown.map(p=>`
@@ -431,7 +450,7 @@ function renderProducts(){
     <h3><a class="product-name" href="/product?id=${p.id}">${escapeHTML(pName(p))}</a></h3>
     <p>${escapeHTML(pDesc(p))}</p>
     ${p.rating_count?`<div class="rating-mini"><span class="stars">${starsText(p.rating_avg)}</span> ${p.rating_avg} · ${Loka.count("reviews",p.rating_count)}</div>`:""}
-    <div class="price">${p.price} Pi</div>
+    <div class="price"><bdi dir="ltr">${p.price} Pi</bdi></div>
     <button class="add" onclick="addToCart(${p.id})">${t("product.add")}</button>
    </div>
   </article>
@@ -445,9 +464,9 @@ function escapeHTML(value){
 }
 
 function filterProducts(category,button){
- currentCategory=category;
+ currentCategory=catKey(category)||"all";
  document.querySelectorAll(".category").forEach(b=>b.classList.remove("active"));
- button.classList.add("active");
+ if(button)button.classList.add("active");
  renderProducts();
 }
 
@@ -499,9 +518,11 @@ function renderCart(){
   area.innerHTML=cart.map((l,i)=>{
    const p=productById(l.id);
    if(!p)return "";
+   const amount=(p.price*l.qty).toFixed(2);
    return `
    <div class="cart-line">
-    <span>${escapeHTML(t("cart.line",{name:p.name,qty:l.qty,amount:(p.price*l.qty).toFixed(2)}))}</span>
+    <span class="cart-name">${escapeHTML(pName(p))}</span>
+    <span class="cart-qty"><bdi dir="ltr">${escapeHTML(String(l.qty))} × ${escapeHTML(amount)} Pi</bdi></span>
     <button class="remove" onclick="removeItem(${i})">${t("cart.remove")}</button>
    </div>
   `;
@@ -518,7 +539,7 @@ async function loginPi(){
   return;
  }
  const button=document.getElementById("loginButton");
- button.disabled=true;button.textContent=t("nav.signingIn");const authTimer=setTimeout(()=>{if(piUser)return;const b=document.getElementById("loginButton");b.disabled=false;b.dataset.state="";b.removeAttribute("dir");b.removeAttribute("title");b.textContent=t("nav.signIn");document.getElementById("status").innerHTML='<div>'+escapeHTML(t("auth.openLink"))+'</div><div><a href="https://'+escapeHTML(location.host)+'" style="color:#f5bd45" translate="no">'+escapeHTML(location.host)+'</a></div>';},8000);
+ button.disabled=true;button.textContent=t("nav.signingIn");const authTimer=setTimeout(()=>{if(piUser)return;const b=document.getElementById("loginButton");b.disabled=false;b.dataset.state="";b.removeAttribute("dir");b.removeAttribute("title");b.textContent=t("nav.signIn");document.getElementById("status").innerHTML='<div>'+escapeHTML(t("auth.openLink"))+'</div><div><a href="https://'+escapeHTML(location.host)+'" style="color:#f5bd45" translate="no">'+escapeHTML(location.host)+'</a></div>';},4000);
  try{
   const auth=await window.Pi.authenticate(
    ["username","payments"],
@@ -634,7 +655,7 @@ async function payWithPi(){
   products:cart.map(l=>({id:l.id,qty:l.qty})),
   total:total,
   username:piUser.username,
-  network:"mainnet"
+  network:(window.LOKA_NETWORK==="testnet"?"testnet":"mainnet")
  };
 
  try{
@@ -736,15 +757,22 @@ function pName(p){ return Loka.lang==="en" ? (p.name_en||p.name||"") : (p.name_a
 /* One image per language: the English card when it exists, otherwise the shared one. */
 function pImage(p){ return Loka.lang==="en" ? (p.image_url_en||p.image_url||"") : (p.image_url||p.image_url_en||""); }
 
+/* One normaliser for both sides of the comparison: tag slugs ("digital") and the
+   category stored on a product ("Digital") must meet in the same place. */
+function catKey(value){
+ return String(value==null?"":value).trim().toLowerCase().replace(/[\s_\-]+/g,"");
+}
+
 function renderCategories(){
  const box=document.getElementById("categories");
  if(!box) return;
- const list=[{slug:"all"}].concat((tags.length?tags:[{slug:"digital"},{slug:"services"},{slug:"design"},{slug:"other"}]).filter(function(tg){return String(tg.slug||"")!=="all";}));
- box.innerHTML=list.map(function(tg,index){
-  const slug=String(tg.slug||"all");
-  const label=Loka.lang==="en"?(tg.name_en||t("tag."+slug)):(tg.name_ar||t("tag."+slug));
-  const active=slug==="all"?" active":"";
-  return '<button class="category'+active+'" data-cat="'+escapeHTML(slug)+'" onclick="filterProducts(this.dataset.cat,this)">'+escapeHTML(label)+'</button>';
+ const fallback=[{slug:"digital"},{slug:"services"},{slug:"design"},{slug:"other"}];
+ const list=[{slug:"all"}].concat((tags.length?tags:fallback).filter(function(tg){return catKey(tg.slug)!=="all";}));
+ box.innerHTML=list.map(function(tg){
+  const key=catKey(tg.slug||"all")||"all";
+  const label=Loka.lang==="en"?(tg.name_en||t("tag."+key)):(tg.name_ar||t("tag."+key));
+  const active=key===currentCategory?" active":"";
+  return '<button class="category'+active+'" data-cat="'+escapeHTML(key)+'" onclick="filterProducts(this.dataset.cat,this)">'+escapeHTML(label)+'</button>';
  }).join("");
 }
 
