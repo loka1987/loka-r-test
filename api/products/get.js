@@ -28,10 +28,12 @@ export default async function handler(req, res) {
   }
 
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  // Same table prefix the list endpoint uses, so a testnet deployment reads its own tables.
+  const P = process.env.SUPABASE_TABLE_PREFIX || '';
 
   try {
     const pRes = await fetch(
-      `${url}/rest/v1/products?select=id,seller_uid,seller_name,name,name_ar,name_en,description,description_ar,description_en,details,details_ar,details_en,price,category,image_url,image_url_en,status,created_at&id=eq.${id}&limit=1`,
+      `${url}/rest/v1/${P}products?select=id,seller_uid,seller_name,name,name_ar,name_en,description,description_ar,description_en,details,details_ar,details_en,price,category,image_url,image_url_en,status,created_at&id=eq.${id}&limit=1`,
       { headers }
     );
     if (!pRes.ok) return res.status(502).json({ code: 'store_unavailable' });
@@ -42,7 +44,7 @@ export default async function handler(req, res) {
     }
 
     const rRes = await fetch(
-      `${url}/rest/v1/product_reviews?select=uid,user_name,stars,comment,updated_at&product_id=eq.${id}&status=eq.active&order=updated_at.desc&limit=100`,
+      `${url}/rest/v1/${P}product_reviews?select=uid,user_name,stars,comment,updated_at&product_id=eq.${id}&status=eq.active&order=updated_at.desc&limit=100`,
       { headers }
     );
     const reviews = rRes.ok ? ((await rRes.json()) || []) : [];
@@ -58,7 +60,7 @@ export default async function handler(req, res) {
       const user = await verifyUser(token);
       if (user) {
         const mRes = await fetch(
-          `${url}/rest/v1/product_reviews?select=uid,stars,comment,status,updated_at&product_id=eq.${id}&uid=eq.${encodeURIComponent(user.uid)}&limit=1`,
+          `${url}/rest/v1/${P}product_reviews?select=uid,stars,comment,status,updated_at&product_id=eq.${id}&uid=eq.${encodeURIComponent(user.uid)}&limit=1`,
           { headers }
         );
         if (mRes.ok) {
@@ -66,7 +68,7 @@ export default async function handler(req, res) {
           mine = Array.isArray(found) && found[0] ? found[0] : null;
         }
         const oRes = await fetch(
-          `${url}/rest/v1/orders?select=id,memo&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${id}&status=eq.paid&limit=1`,
+          `${url}/rest/v1/${P}orders?select=id,memo&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${id}&status=eq.paid&limit=1`,
           { headers }
         );
         if (oRes.ok) {
