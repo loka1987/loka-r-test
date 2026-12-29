@@ -91,6 +91,7 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 .rating-mini .stars{color:var(--gold);letter-spacing:1px}
 .pi-note{color:var(--muted);font-size:12px;margin:0 0 10px}
 .rating-bar{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 6%;background:#19122a;border-bottom:1px solid #38294d;font-size:14px;color:#d1c6df}
+.rating-bar .label{color:#b8aecb;font-size:13px}
 .rating-bar .avg{color:var(--gold);font-weight:bold;font-size:18px}
 .rating-bar .stars{color:var(--gold);letter-spacing:2px}
 .rating-bar button{background:var(--gold);color:#21143d;padding:8px 14px;font-size:13px}
@@ -124,6 +125,7 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
 </header>
 
 <div class="rating-bar">
+ <span class="label" data-i18n="home.appRating.bar"></span>
  <span class="avg" id="ratingAvg">—</span>
  <span class="stars" id="ratingStars"></span>
  <span id="ratingCount"></span>
