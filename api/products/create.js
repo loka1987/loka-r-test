@@ -39,6 +39,7 @@ export default async function handler(req, res) {
 
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  const tablePrefix = process.env.SUPABASE_TABLE_PREFIX || '';
   if (!url || !key) {
     return res.status(503).json({ code: 'store_not_configured' });
   }
@@ -69,7 +70,7 @@ export default async function handler(req, res) {
 
   try {
     const dupRes = await fetch(
-      `${url}/rest/v1/products?select=id&seller_uid=eq.${encodeURIComponent(user.uid)}&status=neq.hidden&name=ilike.${encodeURIComponent(name)}&limit=1`,
+      `${url}/rest/v1/${tablePrefix}products?select=id&seller_uid=eq.${encodeURIComponent(user.uid)}&status=neq.hidden&name=ilike.${encodeURIComponent(name)}&limit=1`,
       { headers }
     );
     if (dupRes.ok) {
@@ -111,7 +112,7 @@ export default async function handler(req, res) {
       status: 'active',
     };
 
-    const ins = await fetch(`${url}/rest/v1/products`, {
+    const ins = await fetch(`${url}/rest/v1/${tablePrefix}products`, {
       method: 'POST',
       headers: { ...headers, Prefer: 'return=representation' },
       body: JSON.stringify(row),

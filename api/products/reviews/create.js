@@ -57,10 +57,12 @@ export default async function handler(req, res) {
   if (blocked(comment)) return res.status(400).json({ code: 'blocked_content' });
 
   const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' };
+  // Same prefix as the store, so a testnet buyer's paid order is found in test_orders.
+  const P = process.env.SUPABASE_TABLE_PREFIX || '';
 
   try {
     const oRes = await fetch(
-      `${url}/rest/v1/orders?select=id&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${productId}&status=eq.paid&limit=1`,
+      `${url}/rest/v1/${P}orders?select=id&buyer_uid=eq.${encodeURIComponent(user.uid)}&product_id=eq.${productId}&status=eq.paid&limit=1`,
       { headers }
     );
     if (!oRes.ok) return res.status(502).json({ code: 'store_unavailable' });
@@ -79,7 +81,7 @@ export default async function handler(req, res) {
       updated_at: new Date().toISOString(),
     };
 
-    const ins = await fetch(`${url}/rest/v1/product_reviews?on_conflict=product_id,uid`, {
+    const ins = await fetch(`${url}/rest/v1/${P}product_reviews?on_conflict=product_id,uid`, {
       method: 'POST',
       headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=representation' },
       body: JSON.stringify(row),
