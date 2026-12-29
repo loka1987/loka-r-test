@@ -142,7 +142,7 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #3
  <div class="logo" translate="no">LOKA</div>
  <div class="header-actions">
   <button id="langToggle" class="lang" onclick="lokaToggle()" data-i18n="lang.switch"></button>
-  <button class="login" id="loginButton" data-i18n-skip onclick="loginPi()" data-i18n="nav.signIn"></button>
+  <button class="login" id="loginButton" data-i18n-skip onclick="loginPi(true)" data-i18n="nav.signIn"></button>
  </div>
 </header>
 
@@ -533,9 +533,10 @@ function renderCart(){
  document.getElementById("payButton").disabled=(total<=0);
 }
 
-async function loginPi(){
+async function loginPi(fromUser){
  if(piUser||!piSdkReady){
-  setStatus(t("auth.openApp"));
+  /* Only say "open this in Pi Browser" when the person asked to sign in. */
+  if(fromUser) setStatus(t("auth.openApp"));
   return;
  }
  const button=document.getElementById("loginButton");
