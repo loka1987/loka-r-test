@@ -12,7 +12,7 @@
 
 -- ---------------------------------------------------------------- products --
 create table if not exists {{prefix}}products (
-  id               serial primary key,
+  id               bigserial primary key,
   seller_uid       text,
   seller_name      text,
   name             text        not null,
@@ -35,12 +35,12 @@ create table if not exists {{prefix}}products (
 do $$ begin
   alter table {{prefix}}products
     add constraint {{prefix}}products_price_check check (price >= 0);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 do $$ begin
   alter table {{prefix}}products
     add constraint {{prefix}}products_status_check check (status in ('active', 'hidden'));
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 create index if not exists {{prefix}}products_status_idx on {{prefix}}products (status);
 create index if not exists {{prefix}}products_seller_idx on {{prefix}}products (seller_uid);
@@ -54,7 +54,7 @@ create table if not exists {{prefix}}orders (
   txid          text,
   buyer_uid     text,
   buyer_name    text,
-  product_id    integer,
+  product_id    bigint,
   seller_uid    text,
   seller_name   text,
   quantity      integer     not null default 1,
@@ -69,28 +69,28 @@ do $$ begin
   alter table {{prefix}}orders
     add constraint {{prefix}}orders_status_check
     check (status in ('pending', 'paid', 'delivered'));
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 do $$ begin
   alter table {{prefix}}orders
     add constraint {{prefix}}orders_quantity_check check (quantity >= 1);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 do $$ begin
   alter table {{prefix}}orders
     add constraint {{prefix}}orders_amount_check check (amount is null or amount >= 0);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 do $$ begin
   alter table {{prefix}}orders
     add constraint {{prefix}}orders_payment_product_key unique (payment_id, product_id);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 do $$ begin
   alter table {{prefix}}orders
     add constraint {{prefix}}orders_product_fk foreign key (product_id)
     references {{prefix}}products (id) on delete set null;
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 create index if not exists {{prefix}}orders_buyer_idx   on {{prefix}}orders (buyer_uid);
 create index if not exists {{prefix}}orders_seller_idx  on {{prefix}}orders (seller_uid);
@@ -116,7 +116,7 @@ create table if not exists {{prefix}}pi_logins (
 -- ---------------------------------------------------------- product_reviews --
 create table if not exists {{prefix}}product_reviews (
   id          bigserial primary key,
-  product_id  integer     not null,
+  product_id  bigint      not null,
   uid         text        not null,
   user_name   text,
   stars       integer     not null,
@@ -129,12 +129,12 @@ create table if not exists {{prefix}}product_reviews (
 do $$ begin
   alter table {{prefix}}product_reviews
     add constraint {{prefix}}product_reviews_stars_check check (stars between 1 and 5);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 do $$ begin
   alter table {{prefix}}product_reviews
     add constraint {{prefix}}product_reviews_product_uid_key unique (product_id, uid);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 create index if not exists {{prefix}}product_reviews_product_idx
   on {{prefix}}product_reviews (product_id);
@@ -154,12 +154,12 @@ create table if not exists {{prefix}}app_reviews (
 do $$ begin
   alter table {{prefix}}app_reviews
     add constraint {{prefix}}app_reviews_stars_check check (stars between 1 and 5);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 do $$ begin
   alter table {{prefix}}app_reviews
     add constraint {{prefix}}app_reviews_uid_key unique (uid);
-exception when duplicate_object then null; end $$;
+exception when duplicate_object or duplicate_table then null; end $$;
 
 -- -------------------------------------------------------------------- tags --
 create table if not exists {{prefix}}tags (

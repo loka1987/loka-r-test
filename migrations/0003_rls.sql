@@ -34,3 +34,11 @@ end $$;
 -- app_settings holds the admin token, the stats token and the delivery texts.
 -- Nothing outside the service role may read it, ever.
 revoke all on {{prefix}}app_settings from anon, authenticated;
+
+-- The functions reach the database with the service role key. On a project built
+-- from these files by hand the tables belong to postgres, so the grants the
+-- Supabase dashboard normally adds have to be made here — otherwise every query
+-- comes back "permission denied for table ...".
+grant usage on schema public to service_role;
+grant select, insert, update, delete on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to service_role;
