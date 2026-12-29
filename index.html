@@ -791,7 +791,7 @@ function renderLuckBanner(){
  const sub=t("home.luck.banner",{price:Number(luck.price)});
  area.innerHTML='<section><a class="luck-banner" href="/product?id='+luck.id+'"><span class="luck-title">'+escapeHTML(title)+'</span><span class="luck-sub">'+escapeHTML(sub)+'</span></a></section>';
 }
-if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){Loka.resolveNetwork().then(initPi).then(()=>{trackVisit();loadReviews();loginPi();});});}else{Loka.resolveNetwork().then(initPi).then(()=>{trackVisit();loadReviews();loginPi();});}
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){Loka.resolveNetwork().then(initPi).then(()=>{trackVisit();loadReviews();});});}else{Loka.resolveNetwork().then(initPi).then(()=>{trackVisit();loadReviews();});}
 </script>
 </body>
 </html>
