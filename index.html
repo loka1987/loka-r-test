@@ -187,6 +187,7 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #1
   <div id="orderBox" class="order" hidden>
    <h3 data-i18n="order.title"></h3>
    <div id="orderDetails"></div>
+   <div id="orderExtras"></div>
    <button class="primary" onclick="closeOrder()" data-i18n="order.done"></button>
   </div>
  </div>
@@ -259,6 +260,9 @@ const LUCK_SPARKS='<span class="luck-spark" style="top:14px;left:22px"></span><s
 let cart = [];
 let paymentInProgress = false;
 let approvalFailed = false;
+/* Set once the buyer's money has moved and the order is not safely recorded:
+   from then on the pay button stays off. */
+let paymentLocked = false;
 let pendingIncomplete = null;
 
 let products = [];
@@ -713,6 +717,7 @@ function setPaymentButton(disabled,label){
 function showOrder(paymentId,txid,total,items){
  const box=document.getElementById("orderBox");
  const det=document.getElementById("orderDetails");
+ const extras=document.getElementById("orderExtras");
  const lines=(items||[]).map(l=>{const p=productById(l.id);return p?(escapeHTML(pName(p))+" × "+l.qty):"";}).filter(Boolean);
  const sep=Loka.lang==="ar"?"\u060C ":", ";
  det.innerHTML=`
@@ -721,15 +726,24 @@ function showOrder(paymentId,txid,total,items){
   <div class="order-line">${escapeHTML(t("order.txid"))} ${escapeHTML(String(txid||""))}</div>
   <div class="order-line">${escapeHTML(t("order.paymentId"))} ${escapeHTML(String(paymentId||""))}</div>
  `;
+ /* The receipt lives in its own box: the luck card and the delivery go below it
+   instead of replacing it, so the payment id and the txid stay on screen. */
+ if(extras) extras.innerHTML="";
  box.hidden=false;
 }
 
 function closeOrder(){
- document.getElementById("orderBox").hidden=true;
+ const box=document.getElementById("orderBox");
+ if(box) box.hidden=true;
+ const det=document.getElementById("orderDetails");
+ if(det) det.innerHTML="";
+ const extras=document.getElementById("orderExtras");
+ if(extras) extras.innerHTML="";
 }
 
 async function payWithPi(){
  if(paymentInProgress)return;
+ if(paymentLocked){ setStatus(t("pay.locked")); return; }
  if(cartTotal()<=0){
   setStatus(t("pay.cartEmpty"));
   return;
@@ -761,6 +775,17 @@ async function payWithPi(){
  paymentInProgress=true;
  approvalFailed=false;
  setPaymentButton(true,t("pay.preparing"));
+ /* moneyMoved: the buyer's wallet has submitted the payment. settled: the order
+    is recorded here. The button only comes back when the order is settled. */
+ let moneyMoved=false;
+ let settled=false;
+ const lockPayment=function(){
+  paymentLocked=true;
+  cart=[];
+  saveCart();
+  renderCart();
+  setPaymentButton(true,t("pay.locked"));
+ };
  const order={
   products:cart.map(l=>({id:l.id,qty:l.qty})),
   total:total,
@@ -788,33 +813,31 @@ async function payWithPi(){
    },
 
    onReadyForServerCompletion:async(paymentId,txid)=>{
+    /* A txid means the money has left the buyer's wallet. From here the pay
+       button never comes back on. */
+    moneyMoved=true;
     try{
-     if(approvalFailed){
-      setStatus(t("pay.notApproved"));
-      return;
-     }
      setStatus(t("pay.confirming"));
-     const result=await sendToBackend(API_COMPLETE,{paymentId,txid});
+     /* The approval can time out on the way back from Pi even though Pi approved
+        the payment, so completion is tried anyway and retried, with one fresh
+        approval in between. */
+     const result=await confirmPayment(paymentId,txid);
      if(result.completed!==true){
       throw new Error(t("pay.notConfirmed"));
      }
-     /* Money moved but the server could not grant the order: say so instead of
-        showing an empty "your order" box and clearing the cart. */
      if(result.granted===false){
       throw new Error(t("pay.grantFailed",{id:paymentId}));
      }
      showOrder(paymentId,txid,total,order.products);
-     if(result.luck&&(result.luck.ar||result.luck.en)){
-      const box=document.getElementById("orderBox");
+     const extras=document.getElementById("orderExtras");
+     if(extras&&result.luck&&(result.luck.ar||result.luck.en)){
       const line=Loka.lang==="en"?(result.luck.en||result.luck.ar):(result.luck.ar||result.luck.en);
       const title=t("home.luck.title");
-      if(box){ box.hidden=false; box.innerHTML='<div class="luck-card">'+LUCK_SPARKS+LUCK_HEART+'<p class="luck-msg">'+line+'</p></div><h3 style="margin-top:14px">'+title+'</h3>'; }
+      extras.innerHTML='<div class="luck-card">'+LUCK_SPARKS+LUCK_HEART+'<p class="luck-msg">'+line+'</p></div><h3 style="margin-top:14px">'+title+'</h3>';
      }
-     if(Array.isArray(result.delivery)&&result.delivery.length){
-      const box=document.getElementById("orderBox");
+     if(extras&&Array.isArray(result.delivery)&&result.delivery.length){
       const items=result.delivery.filter(function(d){return d&&String(d.text||"").trim();});
-      if(box&&items.length){
-       box.hidden=false;
+      if(items.length){
        let html='<div class="delivery"><h3>'+escapeHTML(t("order.yourItem"))+'</h3>';
        items.forEach(function(d){
         const raw=String(d.text||"").trim();
@@ -825,25 +848,32 @@ async function payWithPi(){
         html+='<div class="delivery-item"><div class="delivery-name">'+escapeHTML(d.name||"")+'</div>'+body+'</div>';
        });
        html+='<div class="note">'+escapeHTML(t("order.keep"))+'</div></div>';
-       box.insertAdjacentHTML("beforeend",html);
+       extras.insertAdjacentHTML("beforeend",html);
       }
      }
+     settled=true;
      cart=[];
      saveCart();
      renderCart();
      setStatus(t("pay.confirmed"));
     }catch(error){
      console.error("Pi completion error:",error);
-     setStatus(t("pay.confirmFailed",{msg:error.message}));
+     /* Money moved but the order is not recorded: show the receipt so the buyer
+        keeps the ids, empty the cart and keep the button off, so the same order
+        can never be paid a second time. */
+     showOrder(paymentId,txid,total,order.products);
+     lockPayment();
+     setStatus(t("pay.paidNotRecorded",{id:paymentId}));
     }finally{
      paymentInProgress=false;
-     setPaymentButton(false,t("cart.pay"));
+     if(settled||!moneyMoved) setPaymentButton(false,t("cart.pay"));
     }
    },
 
    onCancel:paymentId=>{
     console.log("Payment cancelled:",paymentId);
     paymentInProgress=false;
+    if(moneyMoved&&!settled){ setStatus(t("pay.paidNotRecorded",{id:paymentId})); return; }
     setPaymentButton(false,t("cart.pay"));
     setStatus(t("pay.cancelled"));
    },
@@ -851,16 +881,39 @@ async function payWithPi(){
    onError:(error,payment)=>{
     console.error("Pi payment error:",error,payment);
     paymentInProgress=false;
+    const msg=(error&&error.message)||String(error);
+    if(moneyMoved&&!settled){ setStatus(t("pay.errorAfterCharge",{msg:msg})); return; }
     setPaymentButton(false,t("cart.pay"));
-    setStatus(t("pay.error",{msg:(error&&error.message)||String(error)}));
+    setStatus(t("pay.error",{msg:msg}));
    }
   });
  }catch(error){
   console.error("Create payment error:",error);
   paymentInProgress=false;
-  setPaymentButton(false,t("cart.pay"));
+  if(!(moneyMoved&&!settled)) setPaymentButton(false,t("cart.pay"));
   setStatus(t("pay.startError",{msg:error.message}));
  }
+}
+
+/* Completion is the step that writes the order down. Pi and the server can be
+   slow or briefly unreachable at that exact moment, so it is retried before the
+   buyer is told anything went wrong. */
+async function confirmPayment(paymentId,txid){
+ let lastError=null;
+ for(let attempt=0;attempt<3;attempt+=1){
+  if(attempt) await new Promise(function(resolve){ setTimeout(resolve,attempt===1?1200:2500); });
+  if(attempt===1) setStatus(t("pay.retrying"));
+  try{
+   return await sendToBackend(API_COMPLETE,{paymentId,txid});
+  }catch(error){
+   lastError=error;
+   if(attempt===0){
+    try{ await sendToBackend(API_APPROVE,{paymentId}); }
+    catch(reapprove){ console.warn("re-approve:",reapprove.message); }
+   }
+  }
+ }
+ throw lastError||new Error(t("pay.notConfirmed"));
 }
 
 function pName(p){ return Loka.lang==="en" ? (p.name_en||p.name||"") : (p.name_ar||p.name||""); }function pDesc(p){ return Loka.lang==="en" ? (p.desc_en||p.desc||"") : (p.desc_ar||p.desc||""); }
