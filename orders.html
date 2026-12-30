@@ -112,10 +112,18 @@ function render(data){
   const pname = Loka.lang==="en" ? (o.product_name_en||o.product_name) : (o.product_name_ar||o.product_name);
   return '<div class="row"><div class="top"><span dir="auto">'+esc(pname||("#"+o.product_id))+'</span><span class="money">'+money(o.net)+' Pi</span></div>'
    +'<div class="meta">'+t("buyer")+': '+esc(o.buyer||"—")+' · '+t("qty")+': '+esc(o.quantity)+'</div>'
-   +'<div class="meta">'+t("amount")+': '+money(o.amount)+' Pi · '+esc(t("paid"))+' · '+esc(when)+'</div></div>';
+   +'<div class="meta">'+t("amount")+': '+money(o.amount)+' Pi · '+esc(statusText(o.status))+' · '+esc(when)+'</div></div>';
  }).join("") : '<div class="empty">'+esc(t("none"))+'</div>';
 }
 function card(label,value){ return '<div class="card"><div class="label">'+esc(label)+'</div><div class="value">'+esc(value)+'</div></div>'; }
+
+/* Every order used to print the word "paid" no matter what its status was, so a
+   pending order read as money already collected. */
+function statusText(status){
+ const key="orders.status."+String(status||"");
+ const value=Loka.t(key);
+ return value===key?String(status||"—"):value;
+}
 
 async function start(){
  applyLang();
