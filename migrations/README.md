@@ -8,6 +8,7 @@ repo instead of from memory.
 | `0001_schema.sql` | Tables, keys, checks, indexes |
 | `0002_rls.sql` | Row level security on every table, no public policy, tokens locked down |
 | `0003_stats.sql` | The `stats_summary` function behind `/api/stats?op=summary` |
+| `0004_ads.sql` | Classified ads: `ads` and `ad_reports`, the photo bucket, the report trigger |
 
 ## The prefix
 

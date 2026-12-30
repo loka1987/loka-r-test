@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var l="ar";try{l=localStorage.getItem("loka_lang")==="en"?"en":"ar"}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";})();</script>
+<title data-i18n="page.ads.title">LOKA</title>
+<meta name="description" content="Classified ads on LOKA: post anything, pay on delivery.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2354218a'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23f5bd45'>L</text></svg>">
+<script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+<script src="/config.js"></script>
+<script src="/i18n.js"></script>
+<style>
+:root{--gold:#f5bd45;--purple:#1f8a80;--bg:#08181a;--card:#123332;--muted:#9dbfbb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;row-gap:10px;padding:16px 6%;background:#0d2628;border-bottom:1px solid #1d4a48}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0;flex:1 1 auto;flex-wrap:wrap;row-gap:8px}
+.logo{flex:0 0 auto;font-size:24px;font-weight:900;color:var(--gold);letter-spacing:2px}
+a.logo{text-decoration:none;display:inline-block}
+a{color:var(--gold)}
+button{cursor:pointer;border:0;border-radius:10px;font-weight:bold;padding:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+main{padding:24px 6%;max-width:680px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}
+h2{font-size:18px;margin:26px 0 12px}
+.hint{color:var(--muted);font-size:14px;line-height:1.8;margin:0 0 18px}
+label{display:block;font-size:14px;margin:14px 0 6px;color:#e5dcf2}
+input,textarea,select{width:100%;padding:12px;border-radius:10px;border:1px solid #2a5a57;background:var(--card);color:#fff;font-size:15px;font-family:inherit}
+textarea{min-height:90px;resize:vertical}
+.submit{background:var(--gold);color:#0d2422;width:100%;margin-top:20px;font-size:16px}
+#status{color:var(--muted);font-size:14px;margin-top:14px;line-height:1.9;overflow-wrap:anywhere}
+.ok{color:#8ee6a1}
+.err{color:#ff9b9b}
+.login{background:var(--gold);color:#0d2422;min-width:132px;white-space:nowrap}
+#loginButton{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-top:1px solid #1d4a48;margin-top:30px}
+.lang{background:#16403f;color:var(--gold);font-size:13px;padding:9px 12px;border-radius:10px;white-space:nowrap}
+@media(max-width:600px){header{padding:12px 4%;gap:10px}.logo{font-size:22px;letter-spacing:2px}.header-actions{gap:8px}.lang{font-size:12px;padding:8px 10px}#loginButton{padding:10px 12px;font-size:13px}main{padding:18px 4%}}
+#previews{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#previews img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #2a5a57}
+.ad{background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:16px;border:1px solid #1d4a48}
+.ad-pics{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+.ad-pics img{width:100%;flex:none;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:start;background:#0d2628}
+.ad-body{padding:14px}
+.ad-price{font-size:20px;font-weight:900;color:var(--gold)}
+.ad-title{font-size:16px;margin:6px 0 4px}
+.ad-meta,.ad-seller{color:var(--muted);font-size:13px;margin:2px 0}
+.ad-desc{font-size:14px;line-height:1.7;margin:10px 0;overflow-wrap:anywhere}
+.ad-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.ad-num{direction:ltr;color:var(--muted);font-size:14px}
+.ad-btn{display:inline-block;text-decoration:none;padding:10px 14px;border-radius:10px;font-size:14px;font-weight:bold}
+.ad-btn.wa{background:#1f8a80;color:#fff}
+.ad-btn.call{background:#16403f;color:var(--gold)}
+.ad-btn.sold{background:var(--gold);color:#0d2422}
+.ad-btn.report{background:#3a1a24;color:#ff9b9b;border:1px solid #a33}
+#more{background:#16403f;color:var(--gold);width:100%;margin-top:6px}
+</style>
+<style>.testnet-badge{position:fixed;bottom:10px;inset-inline-start:10px;z-index:99;background:#5a3d05;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}</style>
+</head>
+
+<body>
+<div id="netBanner" class="testnet-badge" data-i18n="testnet.badge" hidden></div>
+<header>
+ <a class="logo" href="/" translate="no">LOKA</a>
+ <div class="header-actions">
+  <button id="langToggle" class="lang" onclick="lokaToggle()" data-i18n="lang.switch"></button>
+  <button class="login" id="loginButton" data-i18n-skip onclick="loginPi()" data-i18n="nav.signIn"></button>
+ </div>
+</header>
+<main>
+ <h1 data-i18n="ads.title"></h1>
+ <p class="hint" data-i18n="ads.safety"></p>
+
+ <form id="adForm" onsubmit="submitAd(event)">
+  <label for="title" data-i18n="ads.name"></label>
+  <input id="title" maxlength="80" required data-i18n-ph="ads.phName">
+  <label for="description" data-i18n="ads.desc"></label>
+  <textarea id="description" maxlength="2000" required data-i18n-ph="ads.phDesc"></textarea>
+  <label for="country" data-i18n="ads.country"></label>
+  <select id="country" required></select>
+  <input id="countryOther" maxlength="60" hidden data-i18n-ph="ads.phOther">
+  <label for="city" data-i18n="ads.city"></label>
+  <select id="city" required></select>
+  <input id="cityOther" maxlength="60" hidden data-i18n-ph="ads.phOther">
+  <label for="price" data-i18n="ads.price"></label>
+  <input id="price" type="number" min="0.01" max="100000000" step="0.01" required placeholder="100" dir="ltr">
+  <label for="sellerName" data-i18n="ads.seller"></label>
+  <input id="sellerName" maxlength="60" required data-i18n-ph="ads.phSeller">
+  <label for="contactType" data-i18n="ads.contactType"></label>
+  <select id="contactType"></select>
+  <label for="contact" data-i18n="ads.number"></label>
+  <input id="contact" type="tel" dir="ltr" maxlength="20" required data-i18n-ph="ads.phNumber">
+  <label for="photos" data-i18n="ads.photos"></label>
+  <input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple required>
+  <div id="previews"></div>
+  <button class="submit" id="submitButton" type="submit" data-i18n="ads.post"></button>
+  <div id="status" role="status" aria-live="polite"></div>
+ </form>
+
+ <h2 data-i18n="ads.feedTitle"></h2>
+ <p class="hint" data-i18n="ads.expiry"></p>
+ <div id="feed"><p class="hint" data-i18n="ads.loading"></p></div>
+ <button id="more" onclick="loadFeed()" hidden data-i18n="ads.more"></button>
+</main>
+<footer>
+ <div class="logo" translate="no">LOKA</div>
+ <p data-i18n="footer.tagline"></p>
+ <p class="privacy" data-i18n="footer.privacy"></p>
+ <p><a href="/" data-i18n="nav.home"></a></p>
+</footer>
+
+<script>
+"use strict";
+
+/* Language lives in i18n.js. Keys only here. */
+const API = "/api/products/list";
+const MAX_PHOTOS = 4;
+const PLACES = {
+  EG: ["cairo", "giza", "alex", "ramadan10"],
+  SA: ["riyadh", "jeddah"],
+  AE: ["dubai", "abudhabi"]
+};
+
+let piUser = null;
+let piAccessToken = null;
+let piSdkReady = false;
+let photoData = [];
+let lastCursor = "";
+
+function lokaToggle(){ Loka.toggleLang(); }
+function refreshLoginButton(){
+ const b=document.getElementById("loginButton");
+ if(!b||b.dataset.state==="user") return;
+ b.textContent=t("nav.signIn");
+}
+window.LokaPage={ onLang:function(){ refreshLoginButton(); renderPlaces(); loadFeed(true); } };
+
+function trackVisit(){
+ try{
+  let vid=localStorage.getItem("loka_vid");
+  if(!vid){ vid=Date.now().toString(36)+Math.random().toString(36).slice(2,10); localStorage.setItem("loka_vid",vid); }
+  const payload=JSON.stringify({path:location.pathname,visitorId:vid});
+  if(navigator.sendBeacon){
+   navigator.sendBeacon("/api/stats?op=hit",new Blob([payload],{type:"application/json"}));
+  }else{
+   fetch("/api/stats?op=hit",{method:"POST",headers:{"Content-Type":"application/json"},body:payload,keepalive:true}).catch(function(){});
+  }
+ }catch(e){}
+}
+
+function isSandbox(){ return window.LOKA_NETWORK === "testnet"; }
+
+function setStatus(message, cls){
+ const el=document.getElementById("status");
+ el.textContent=message||"";
+ el.className=cls||"";
+}
+
+function lokaEnsureSandbox(){
+ /* The Pi SDK decides sandbox mode from ?sandbox=true or the Pi Browser ancestor
+    origin, not from init({sandbox}). A testnet app opened by URL needs the flag once. */
+ try{
+  if(!isSandbox()) return false;
+  if(new URLSearchParams(location.search).get("sandbox")==="true") return false;
+  if(sessionStorage.getItem("loka_sandbox_redirect")==="1") return false;
+  sessionStorage.setItem("loka_sandbox_redirect","1");
+  const url=new URL(location.href);
+  url.searchParams.set("sandbox","true");
+  location.replace(url.toString());
+  return true;
+ }catch(e){ console.error("sandbox flag:",e); return false; }
+}
+
+function initPi(){
+ if(lokaEnsureSandbox()) return;
+ if(!window.Pi) return;
+ window.Pi.init({version:"2.0",sandbox:isSandbox()}).then(function(){
+  piSdkReady=true;
+  loginPi();
+ }).catch(function(error){ console.error("Pi SDK:",error); });
+}
+
+async function loginPi(){
+ if(piUser||!piSdkReady) return;
+ const button=document.getElementById("loginButton");
+ button.disabled=true;
+ button.textContent=t("nav.signingIn");
+ const timer=setTimeout(function(){
+  if(piUser) return;
+  button.disabled=false;button.textContent=t("nav.signIn");
+  setStatus(t("auth.openLink"),"err");
+ },8000);
+ try{
+  const auth=await window.Pi.authenticate(["username","payments"],function(payment){ console.warn("Incomplete Pi payment:",payment); });
+  clearTimeout(timer);
+  if(!auth||!auth.user||!auth.accessToken) throw new Error(t("auth.incomplete"));
+  piUser=auth.user;
+  piAccessToken=auth.accessToken;
+  button.dataset.state="user";
+  button.textContent=piUser.username;
+  button.setAttribute("dir","ltr");
+  const nameField=document.getElementById("sellerName");
+  if(nameField&&!nameField.value) nameField.value=piUser.username;
+  setStatus(t("ads.signedIn"),"ok");
+  loadFeed(true);
+ }catch(error){
+  clearTimeout(timer);
+  button.disabled=false;
+  button.dataset.state="";
+  button.textContent=t("nav.signIn");
+  setStatus(t("auth.failed",{msg:error.message}),"err");
+ }
+}
+
+function label(key,fallback){
+ const value=t(key);
+ return value===key?fallback:value;
+}
+
+function renderPlaces(){
+ const country=document.getElementById("country");
+ const city=document.getElementById("city");
+ if(!country||!city) return;
+ const keepCountry=country.value;
+ const keepCity=city.value;
+ country.innerHTML="";
+ Object.keys(PLACES).forEach(function(code){
+  const option=document.createElement("option");
+  option.value=code;
+  option.textContent=label("ads.c."+code,code);
+  country.appendChild(option);
+ });
+ const otherCountry=document.createElement("option");
+ otherCountry.value="other";
+ otherCountry.textContent=t("ads.other");
+ country.appendChild(otherCountry);
+ if(keepCountry) country.value=keepCountry;
+
+ const list=PLACES[country.value]||[];
+ city.innerHTML="";
+ list.forEach(function(code){
+  const option=document.createElement("option");
+  option.value=code;
+  option.textContent=label("ads.t."+code,code);
+  city.appendChild(option);
+ });
+ const otherCity=document.createElement("option");
+ otherCity.value="other";
+ otherCity.textContent=t("ads.other");
+ city.appendChild(otherCity);
+ if(keepCity) city.value=keepCity;
+
+ const types=document.getElementById("contactType");
+ const keepType=types.value;
+ types.innerHTML="";
+ [["whatsapp","ads.whatsapp"],["phone","ads.phone"]].forEach(function(pair){
+  const option=document.createElement("option");
+  option.value=pair[0];
+  option.textContent=t(pair[1]);
+  types.appendChild(option);
+ });
+ if(keepType) types.value=keepType;
+
+ toggleOther("country");
+ toggleOther("city");
+}
+
+function toggleOther(name){
+ const select=document.getElementById(name);
+ const field=document.getElementById(name+"Other");
+ if(!select||!field) return;
+ const on=select.value==="other";
+ field.hidden=!on;
+ field.required=on;
+}
+
+document.getElementById("country").addEventListener("change",function(){
+ const city=document.getElementById("city");
+ city.value="";
+ renderPlaces();
+});
+document.getElementById("city").addEventListener("change",function(){ toggleOther("city"); });
+
+/* One JPEG per photo, long side 1000px, and small enough for the server cap. */
+function shrinkImage(file){
+ return new Promise(function(resolve,reject){
+  const reader=new FileReader();
+  reader.onerror=function(){ reject(new Error("image")); };
+  reader.onload=function(){
+   const img=new Image();
+   img.onerror=function(){ reject(new Error("image")); };
+   img.onload=function(){
+    const max=1000;
+    const scale=Math.min(1,max/Math.max(img.width,img.height));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.round(img.width*scale);
+    canvas.height=Math.round(img.height*scale);
+    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+    let quality=0.82;
+    let out=canvas.toDataURL("image/jpeg",quality);
+    while(out.length>520000&&quality>0.4){ quality-=0.1; out=canvas.toDataURL("image/jpeg",quality); }
+    resolve(out);
+   };
+   img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+ });
+}
+
+document.getElementById("photos").addEventListener("change",async function(event){
+ const files=Array.prototype.slice.call(event.target.files||[]);
+ const previews=document.getElementById("previews");
+ previews.innerHTML="";
+ photoData=[];
+ if(files.length>MAX_PHOTOS){
+  setStatus(t("ads.err.photos"),"err");
+  event.target.value="";
+  return;
+ }
+ try{
+  for(const file of files){
+   const data=await shrinkImage(file);
+   photoData.push(data);
+   const img=document.createElement("img");
+   img.src=data;
+   img.alt=t("ads.photoPreview");
+   previews.appendChild(img);
+  }
+  setStatus("");
+ }catch(error){
+  photoData=[];
+  previews.innerHTML="";
+  setStatus(t("ads.err.image"),"err");
+ }
+});
+
+/* Arabic-Indic digits to Latin, drop separators, 00 to +. */
+function normalizePhone(value){
+ return String(value||"")
+  .replace(/[\u0660-\u0669\u06f0-\u06f9]/g,function(d){ return String(d.charCodeAt(0)&15); })
+  .replace(/[\s()-]/g,"")
+  .replace(/^00/,"+");
+}
+
+function errText(code){
+ const key="ads.err."+String(code||"server");
+ const value=t(key);
+ return value===key?t("ads.err.server"):value;
+}
+
+async function call(op,payload,query){
+ const response=await fetch(API+"?op="+op+(query||""),{
+  method:payload?"POST":"GET",
+  headers:Object.assign({"Content-Type":"application/json"},piAccessToken?{Authorization:"Bearer "+piAccessToken}:{}),
+  body:payload?JSON.stringify(payload):undefined
+ });
+ const data=await response.json().catch(function(){ return {}; });
+ if(!response.ok) throw new Error(data.error||"server");
+ return data;
+}
+
+async function submitAd(event){
+ event.preventDefault();
+ if(!piAccessToken){ setStatus(t("ads.err.auth"),"err"); return; }
+ const button=document.getElementById("submitButton");
+ const files=photoData;
+ if(!files.length){ setStatus(t("ads.err.photos"),"err"); return; }
+ if(files.length>MAX_PHOTOS){ setStatus(t("ads.err.photos"),"err"); return; }
+ const contact=normalizePhone(document.getElementById("contact").value);
+ if(!/^\+[1-9]\d{7,14}$/.test(contact)){ setStatus(t("ads.err.number"),"err"); return; }
+
+ const countryField=document.getElementById("country");
+ const cityField=document.getElementById("city");
+ const country=countryField.value==="other"?document.getElementById("countryOther").value.trim():label("ads.c."+countryField.value,countryField.value);
+ const city=cityField.value==="other"?document.getElementById("cityOther").value.trim():label("ads.t."+cityField.value,cityField.value);
+
+ const payload={
+  title:document.getElementById("title").value,
+  description:document.getElementById("description").value,
+  country:country,
+  city:city,
+  price:Number(document.getElementById("price").value),
+  seller_name:document.getElementById("sellerName").value,
+  contact_type:document.getElementById("contactType").value,
+  contact:contact,
+  photos:files
+ };
+
+ button.disabled=true;
+ setStatus(t("ads.posting"));
+ try{
+  await call("ads-create",payload);
+  document.getElementById("adForm").reset();
+  document.getElementById("previews").innerHTML="";
+  photoData=[];
+  renderPlaces();
+  if(piUser) document.getElementById("sellerName").value=piUser.username;
+  setStatus(t("ads.posted"),"ok");
+  loadFeed(true);
+ }catch(error){
+  setStatus(errText(error.message),"err");
+ }finally{
+  button.disabled=false;
+ }
+}
+
+function el(tag,text,className){
+ const node=document.createElement(tag);
+ if(text!=null) node.textContent=text;
+ if(className) node.className=className;
+ return node;
+}
+
+function contactLink(ad){
+ const isWa=ad.contact_type==="whatsapp";
+ const link=el("a",t(isWa?"ads.whatsapp":"ads.phone"),"ad-btn "+(isWa?"wa":"call"));
+ link.href=isWa?"https://wa.me/"+String(ad.contact).replace(/^\+/,""):"tel:"+ad.contact;
+ link.rel="noopener";
+ return link;
+}
+
+async function markSold(ad,card){
+ const ok=await Loka.confirm({title:t("ads.sold"),body:t("ads.confirmSold"),ok:t("ads.sold"),cancel:t("dialog.cancel")});
+ if(!ok) return;
+ try{
+  await call("ads-sold",{id:ad.id});
+  card.remove();
+  Loka.toast(t("ads.soldDone"),"ok");
+ }catch(error){
+  Loka.toast(errText(error.message),"err");
+ }
+}
+
+async function reportAd(ad,button){
+ const ok=await Loka.confirm({title:t("ads.report"),body:t("ads.confirmReport"),ok:t("ads.report"),cancel:t("dialog.cancel")});
+ if(!ok) return;
+ button.disabled=true;
+ try{
+  await call("ads-report",{id:ad.id});
+  button.textContent=t("ads.reported");
+ }catch(error){
+  button.disabled=false;
+  Loka.toast(errText(error.message),"err");
+ }
+}
+
+function card(ad){
+ const article=el("article",null,"ad");
+ const pics=el("div",null,"ad-pics");
+ (ad.photos||[]).forEach(function(src){
+  const img=el("img",null,"");
+  img.src=src;
+  img.alt=ad.title;
+  img.loading="lazy";
+  pics.appendChild(img);
+ });
+ const body=el("div",null,"ad-body");
+ body.appendChild(el("div",Loka.fmtNumber(ad.price)+" π","ad-price"));
+ body.appendChild(el("h3",ad.title,"ad-title"));
+ body.appendChild(el("div",(ad.city||"")+", "+(ad.country||""),"ad-meta"));
+ body.appendChild(el("div",t("ads.by")+" "+(ad.seller_name||""),"ad-seller"));
+ body.appendChild(el("p",ad.description,"ad-desc"));
+ const actions=el("div",null,"ad-actions");
+ actions.appendChild(contactLink(ad));
+ const num=el("span",ad.contact,"ad-num");
+ actions.appendChild(num);
+ if(ad.mine){
+  const sold=el("button",t("ads.sold"),"ad-btn sold");
+  sold.type="button";
+  sold.onclick=function(){ markSold(ad,article); };
+  actions.appendChild(sold);
+ }else{
+  const report=el("button",t("ads.report"),"ad-btn report");
+  report.type="button";
+  report.onclick=function(){ reportAd(ad,report); };
+  actions.appendChild(report);
+ }
+ body.appendChild(actions);
+ article.appendChild(pics);
+ article.appendChild(body);
+ return article;
+}
+
+let loading=false;
+async function loadFeed(reset){
+ if(loading) return;
+ loading=true;
+ const feed=document.getElementById("feed");
+ const more=document.getElementById("more");
+ if(reset){
+  lastCursor="";
+  feed.innerHTML='<p class="hint">'+t("ads.loading")+'</p>';
+ }
+ try{
+  const query=reset||!lastCursor?"":"&before="+encodeURIComponent(lastCursor);
+  const data=await call("ads-list",null,query);
+  const items=data.items||[];
+  if(reset) feed.innerHTML="";
+  if(!items.length&&reset){
+   feed.appendChild(el("p",t("ads.empty"),"hint"));
+  }else{
+   items.forEach(function(ad){ feed.appendChild(card(ad)); });
+  }
+  const tail=items[items.length-1];
+  if(tail&&tail.created_at) lastCursor=tail.created_at;
+  more.hidden=items.length<20;
+ }catch(error){
+  if(reset) feed.innerHTML="";
+  feed.appendChild(el("p",errText(error.message),"hint"));
+ }finally{
+  loading=false;
+ }
+}
+
+if(document.readyState==="loading"){
+ document.addEventListener("DOMContentLoaded",function(){
+  renderPlaces();
+  Loka.resolveNetwork().then(initPi);
+  loadFeed(true);
+ });
+}else{
+ renderPlaces();
+ Loka.resolveNetwork().then(initPi);
+ loadFeed(true);
+}
+
+trackVisit();
+</script>
+</body>
+</html>

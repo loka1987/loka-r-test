@@ -6,6 +6,24 @@ checked out and rebuilt.
 
 Newest first. One line per change, in the order they reached the site.
 
+## 2026-12-30
+
+### deploy-2026-12-30-1 — classified ads: "sell anything"
+- `/ads`: any signed-in Pioneer posts an ad; cash on delivery only, and no Pi
+  payment anywhere in the path.
+- Fields: product name, description, country and city from a short list with
+  "Other", a numeric price, seller name, and a phone or WhatsApp number that
+  opens the dialler or WhatsApp on a phone.
+- Photos are uploaded, not linked: the browser resizes to 1000px JPEG, the
+  server checks the bytes and stores them in the `test_ads` bucket.
+- "Sold" takes an ad down (the seller alone); "Report" flags one, and three
+  reports hide it until it is looked at. Five ads a day per account.
+- The code is Claude's, reviewed and fitted to this repo: the ops live in
+  `lib/ads.js` and are answered by `/api/products/list`, so the deployment
+  still runs twelve functions.
+- Migration `0004_ads.sql` creates `test_ads`, `test_ad_reports` and the report
+  trigger.
+
 ## 2026-12-29
 
 ### deploy-2026-12-29-8 — this commit — security policy, in the repo and in the app

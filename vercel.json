@@ -5,6 +5,10 @@
       "destination": "/sell.html"
     },
     {
+      "source": "/ads",
+      "destination": "/ads.html"
+    },
+    {
       "source": "/product",
       "destination": "/product.html"
     },

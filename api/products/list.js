@@ -3,6 +3,9 @@
 import { verifyUser } from '../pi/approve.js';
 import { isOwner } from '../../lib/owner.js';
 import { isLuckCategory, luckPair, loadLuckMessages } from '../../lib/luck.js';
+/* Classified ads live in lib/ads.js and answer here, so the deployment keeps its
+   twelve serverless functions. */
+import { handleAds } from '../../lib/ads.js';
 
 const FEE_PERCENT = 10; // the platform's share of every sale
 
@@ -238,6 +241,8 @@ async function confirmReceipt(req, res) {
 }
 
 export default async function handler(req, res) {
+  /* ads-list / ads-create / ads-sold / ads-report are answered here and return true. */
+  if (await handleAds(req, res)) return;
   const op = String((req.query && req.query.op) || '').toLowerCase();
   if (op === 'orders') return sellerOrders(req, res);
   if (op === 'owner') return whoAmI(req, res);
