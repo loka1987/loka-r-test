@@ -40,7 +40,10 @@ footer a{color:var(--gold);text-decoration:none}
 <div id="netBanner" class="testnet-badge" data-i18n="testnet.badge" hidden></div>
 <header>
  <a class="logo" href="/" translate="no">LOKA</a>
- <button class="lang" id="langBtn" onclick="toggleLang()" data-i18n="lang.switch"></button>
+ <div style="display:flex;gap:8px;align-items:center">
+  <button class="lang" id="signInBtn" onclick="signInAndLoad()" data-i18n="purchases.signInBtn" hidden></button>
+  <button class="lang" id="langBtn" onclick="toggleLang()" data-i18n="lang.switch"></button>
+ </div>
 </header>
 <main>
  <h1 data-i18n="purchases.title"></h1>
@@ -134,12 +137,76 @@ function toggleDelivery(i,button){
 
 window.LokaPage={ onLang:function(){ if(lastOrders) render(lastOrders); } };
 
+function isSandbox(){ return window.LOKA_NETWORK === "testnet"; }
+
+function lokaEnsureSandbox(){
+ /* The Pi SDK decides sandbox mode from ?sandbox=true or the Pi Browser ancestor
+    origin, not from init({sandbox}). A testnet app opened by URL needs the flag once. */
+ try{
+  if(!isSandbox()) return false;
+  if(new URLSearchParams(location.search).get("sandbox")==="true") return false;
+  if(sessionStorage.getItem("loka_sandbox_redirect")==="1") return false;
+  sessionStorage.setItem("loka_sandbox_redirect","1");
+  const url=new URL(location.href);
+  url.searchParams.set("sandbox","true");
+  location.replace(url.toString());
+  return true;
+ }catch(e){ console.error("sandbox flag:",e); return false; }
+}
+
+function setSignInButton(visible){
+ const b=document.getElementById("signInBtn");
+ if(b) b.hidden=!visible;
+}
+
+/* This page used to tell the visitor to sign in and give them nothing to press.
+   Now it asks Pi for a session itself and saves it for the next visit. */
+async function piLogin(){
+ if(lokaEnsureSandbox()) return null;
+ const button=document.getElementById("signInBtn");
+ if(button) button.disabled=true;
+ setStatus(Loka.t("purchases.signingIn"));
+ try{
+  if(!window.Pi) throw new Error("no sdk");
+  await window.Pi.init({version:"2.0",sandbox:isSandbox()});
+  const auth=await window.Pi.authenticate(["username"],function(){});
+  if(!auth||!auth.accessToken) throw new Error("no token");
+  try{
+   localStorage.setItem(SESSION_KEY,JSON.stringify({token:auth.accessToken,username:(auth.user&&auth.user.username)||"",uid:(auth.user&&auth.user.uid)||"",at:Date.now()}));
+  }catch(e){}
+  return auth.accessToken;
+ }catch(error){
+  console.error("Pi login:",error);
+  setStatus(Loka.t("purchases.signInFailed"));
+  return null;
+ }finally{
+  if(button) button.disabled=false;
+ }
+}
+
+function showSignIn(){
+ setSignInButton(true);
+ statusEl().innerHTML=esc(Loka.t("purchases.signIn"))+' <span style="display:block;margin-top:6px">'+esc(Loka.t("purchases.needBrowser"))+'</span>'
+  +'<button class="primary" style="margin-top:10px" onclick="signInAndLoad()">'+esc(Loka.t("purchases.signInBtn"))+'</button>';
+}
+
+async function signInAndLoad(){
+ const token=await piLogin();
+ if(token) await load();
+}
+
 async function load(){
  const saved=savedSession();
- if(!saved) return;
+ if(!saved){ showSignIn(); return; }
+ setSignInButton(false);
  setStatus(Loka.t("purchases.loading"));
  try{
   const r=await fetch("/api/products/list?op=myorders",{headers:{Authorization:"Bearer "+saved.token}});
+  if(r.status===401||r.status===403){
+   try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+   showSignIn();
+   return;
+  }
   if(!r.ok) throw new Error("HTTP "+r.status);
   const data=await r.json();
   setStatus("");
@@ -150,21 +217,7 @@ async function load(){
 }
 
 async function start(){
- const saved=savedSession();
- if(!saved){
-  setStatus(Loka.t("purchases.signIn")+" "+Loka.t("purchases.needBrowser"));
-  return;
- }
- setStatus(Loka.t("purchases.loading"));
- try{
-  const r=await fetch("/api/products/list?op=myorders",{headers:{Authorization:"Bearer "+saved.token}});
-  if(!r.ok) throw new Error("HTTP "+r.status);
-  const data=await r.json();
-  setStatus("");
-  render(Array.isArray(data.orders)?data.orders:[]);
- }catch(e){
-  setStatus(Loka.t("purchases.failed"));
- }
+ await load();
 }
 
 if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",function(){ Loka.resolveNetwork().then(start); }); } else { Loka.resolveNetwork().then(start); }
