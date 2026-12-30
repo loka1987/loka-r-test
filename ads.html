@@ -42,7 +42,9 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-t
 .filebtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #fileInfo{margin-top:8px}
 #previews{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-#previews img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #2a5a57}
+#previews img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #2a5a57;display:block}
+.thumb{position:relative;width:84px;height:84px}
+.thumb-remove{position:absolute;top:-8px;inset-inline-end:-8px;width:26px;height:26px;padding:0;border-radius:50%;background:#3a1a24;color:#ff9b9b;border:1px solid #a33;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
 .ad{background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:16px;border:1px solid #1d4a48}
 .ad-pics{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
 .ad-pics img{width:100%;flex:none;aspect-ratio:4/3;object-fit:cover;scroll-snap-align:start;background:#0d2628}
@@ -375,31 +377,57 @@ function shrinkImage(file){
  });
 }
 
-document.getElementById("photos").addEventListener("change",async function(event){
- const files=Array.prototype.slice.call(event.target.files||[]);
+/* One thumbnail per photo, each with its own remove button, so a photo picked
+   by mistake goes away alone and the counter follows. */
+function renderPreviews(){
  const previews=document.getElementById("previews");
  previews.innerHTML="";
- photoData=[];
+ photoData.forEach(function(data,index){
+  const box=document.createElement("div");
+  box.className="thumb";
+  const img=document.createElement("img");
+  img.src=data;
+  img.alt=t("ads.photoPreview");
+  const remove=document.createElement("button");
+  remove.type="button";
+  remove.className="thumb-remove";
+  remove.textContent="×";
+  remove.title=t("ads.removePhoto");
+  remove.setAttribute("aria-label",t("ads.removePhoto"));
+  remove.onclick=function(){
+   photoData.splice(index,1);
+   renderPreviews();
+   setStatus("");
+  };
+  box.appendChild(img);
+  box.appendChild(remove);
+  previews.appendChild(box);
+ });
+ setFileInfo(photoData.length);
+}
+
+document.getElementById("photos").addEventListener("change",async function(event){
+ const files=Array.prototype.slice.call(event.target.files||[]);
  if(files.length>MAX_PHOTOS){
   setStatus(t("ads.err.photos"),"err");
   event.target.value="";
-  setFileInfo(0);
+  photoData=[];
+  renderPreviews();
   return;
  }
- setFileInfo(files.length);
+ const previews=document.getElementById("previews");
+ previews.innerHTML="";
+ photoData=[];
  try{
   for(const file of files){
    const data=await shrinkImage(file);
    photoData.push(data);
-   const img=document.createElement("img");
-   img.src=data;
-   img.alt=t("ads.photoPreview");
-   previews.appendChild(img);
   }
+  renderPreviews();
   setStatus("");
  }catch(error){
   photoData=[];
-  previews.innerHTML="";
+  renderPreviews();
   setStatus(t("ads.err.image"),"err");
  }
 });
@@ -473,9 +501,8 @@ async function submitAd(event){
   await call("ads-create",payload);
   const chosenCountry=countryField.value;
   document.getElementById("adForm").reset();
-  document.getElementById("previews").innerHTML="";
-  setFileInfo(0);
   photoData=[];
+  renderPreviews();
   renderCountries();
   document.getElementById("country").value=chosenCountry;
   renderCityList();
