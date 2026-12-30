@@ -205,32 +205,47 @@ function lokaEnsureSandbox(){
  }catch(e){ console.error("sandbox flag:",e); return false; }
 }
 
+/* The SDK is prepared in the background, but the button never depends on it
+   having finished: a click prepares it on the spot and always says something. */
 function initPi(){
  if(lokaEnsureSandbox()) return;
  if(!window.Pi) return;
  window.Pi.init({version:"2.0",sandbox:isSandbox()}).then(function(){
   piSdkReady=true;
-  loginPi();
  }).catch(function(error){ console.error("Pi SDK:",error); });
 }
 
+function withTimeout(promise,ms,message){
+ return Promise.race([promise,new Promise(function(_,reject){
+  setTimeout(function(){ reject(new Error(message)); },ms);
+ })]);
+}
+
 async function loginPi(){
- if(piUser||!piSdkReady) return;
+ if(piUser) return;
  const button=document.getElementById("loginButton");
  button.disabled=true;
  button.textContent=t("nav.signingIn");
+ setStatus(t("ads.signingIn"));
  const timer=setTimeout(function(){
   if(piUser) return;
-  button.disabled=false;button.textContent=t("nav.signIn");
-  setStatus(t("auth.openLink"),"err");
- },8000);
+  button.disabled=false;
+  button.textContent=t("nav.signIn");
+  setStatus(t("ads.err.slow"),"err");
+ },15000);
  try{
+  if(!window.Pi) throw new Error(t("ads.err.nosdk"));
+  if(!piSdkReady){
+   await withTimeout(window.Pi.init({version:"2.0",sandbox:isSandbox()}),10000,t("ads.err.slow"));
+   piSdkReady=true;
+  }
   const auth=await window.Pi.authenticate(["username","payments"],function(payment){ console.warn("Incomplete Pi payment:",payment); });
   clearTimeout(timer);
   if(!auth||!auth.user||!auth.accessToken) throw new Error(t("auth.incomplete"));
   piUser=auth.user;
   piAccessToken=auth.accessToken;
   button.dataset.state="user";
+  button.disabled=false;
   button.textContent=piUser.username;
   button.setAttribute("dir","ltr");
   const nameField=document.getElementById("sellerName");
