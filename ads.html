@@ -81,8 +81,8 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-t
   <select id="country" required></select>
   <input id="countryOther" maxlength="60" hidden data-i18n-ph="ads.phOther">
   <label for="city" data-i18n="ads.city"></label>
-  <select id="city" required></select>
-  <input id="cityOther" maxlength="60" hidden data-i18n-ph="ads.phOther">
+  <input id="city" list="cityList" maxlength="60" required data-i18n-ph="ads.phCity">
+  <datalist id="cityList"></datalist>
   <label for="price" data-i18n="ads.price"></label>
   <input id="price" type="number" min="0.01" max="100000000" step="0.01" required placeholder="100" dir="ltr">
   <label for="sellerName" data-i18n="ads.seller"></label>
@@ -116,7 +116,34 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-t
 /* Language lives in i18n.js. Keys only here. */
 const API = "/api/products/list";
 const MAX_PHOTOS = 4;
-const PLACES = {
+const COUNTRIES = [
+  "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR",
+  "AS", "AT", "AU", "AW", "AX", "AZ", "BA", "BB", "BD", "BE",
+  "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ",
+  "BR", "BS", "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD",
+  "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CN", "CO", "CR",
+  "CU", "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM",
+  "DO", "DZ", "EC", "EE", "EG", "EH", "ER", "ES", "ET", "FI",
+  "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF",
+  "GG", "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS",
+  "GT", "GU", "GW", "GY", "HK", "HM", "HN", "HR", "HT", "HU",
+  "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IR", "IS", "IT",
+  "JE", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN",
+  "KP", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK",
+  "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME",
+  "MF", "MG", "MH", "MK", "ML", "MM", "MN", "MO", "MP", "MQ",
+  "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA",
+  "NC", "NE", "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU",
+  "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK", "PL", "PM",
+  "PN", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS",
+  "RU", "RW", "SA", "SB", "SC", "SD", "SE", "SG", "SH", "SI",
+  "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV",
+  "SX", "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK",
+  "TL", "TM", "TN", "TO", "TR", "TT", "TV", "TW", "TZ", "UA",
+  "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI",
+  "VN", "VU", "WF", "WS", "YE", "YT", "ZA", "ZM", "ZW"
+];
+const CITY_SUGGESTIONS = {
   EG: ["cairo", "giza", "alex", "ramadan10"],
   SA: ["riyadh", "jeddah"],
   AE: ["dubai", "abudhabi"]
@@ -134,7 +161,7 @@ function refreshLoginButton(){
  if(!b||b.dataset.state==="user") return;
  b.textContent=t("nav.signIn");
 }
-window.LokaPage={ onLang:function(){ refreshLoginButton(); renderPlaces(); loadFeed(true); } };
+window.LokaPage={ onLang:function(){ refreshLoginButton(); regionNames=null; renderCountries(); loadFeed(true); } };
 
 function trackVisit(){
  try{
@@ -218,38 +245,46 @@ function label(key,fallback){
  return value===key?fallback:value;
 }
 
-function renderPlaces(){
+/* Country names come from the browser's own region names, so the list is every
+   country and the name follows the page language without 250 dictionary keys.
+   The code (EG) is what gets saved; the name is what gets shown. */
+let regionNames=null;
+function regionName(code){
+ try{
+  if(!regionNames){
+   const lang=Loka.lang==="en"?"en":"ar";
+   regionNames=new Intl.DisplayNames([lang],{type:"region"});
+  }
+  return regionNames.of(code)||code;
+ }catch(e){ return code; }
+}
+function countryLabel(value){
+ if(!value) return "";
+ return /^[A-Za-z]{2}$/.test(value)?regionName(value.toUpperCase()):value;
+}
+
+function renderCountries(){
  const country=document.getElementById("country");
- const city=document.getElementById("city");
- if(!country||!city) return;
- const keepCountry=country.value;
- const keepCity=city.value;
+ if(!country) return;
+ const keep=country.value;
+ const options=COUNTRIES.map(function(code){
+  return {value:code,text:countryLabel(code)};
+ });
+ options.sort(function(a,b){ return a.text.localeCompare(b.text,Loka.lang==="en"?"en":"ar"); });
  country.innerHTML="";
- Object.keys(PLACES).forEach(function(code){
+ options.forEach(function(item){
   const option=document.createElement("option");
-  option.value=code;
-  option.textContent=label("ads.c."+code,code);
+  option.value=item.value;
+  option.textContent=item.text;
   country.appendChild(option);
  });
- const otherCountry=document.createElement("option");
- otherCountry.value="other";
- otherCountry.textContent=t("ads.other");
- country.appendChild(otherCountry);
- if(keepCountry) country.value=keepCountry;
+ const other=document.createElement("option");
+ other.value="other";
+ other.textContent=t("ads.other");
+ country.appendChild(other);
+ if(keep) country.value=keep;
 
- const list=PLACES[country.value]||[];
- city.innerHTML="";
- list.forEach(function(code){
-  const option=document.createElement("option");
-  option.value=code;
-  option.textContent=label("ads.t."+code,code);
-  city.appendChild(option);
- });
- const otherCity=document.createElement("option");
- otherCity.value="other";
- otherCity.textContent=t("ads.other");
- city.appendChild(otherCity);
- if(keepCity) city.value=keepCity;
+ renderCityList();
 
  const types=document.getElementById("contactType");
  const keepType=types.value;
@@ -263,7 +298,20 @@ function renderPlaces(){
  if(keepType) types.value=keepType;
 
  toggleOther("country");
- toggleOther("city");
+}
+
+/* The city stays free text. A few cities are offered as suggestions that follow
+   the chosen country; anything typed is accepted. */
+function renderCityList(){
+ const list=document.getElementById("cityList");
+ const country=document.getElementById("country");
+ if(!list||!country) return;
+ list.innerHTML="";
+ (CITY_SUGGESTIONS[country.value]||[]).forEach(function(code){
+  const option=document.createElement("option");
+  option.value=label("ads.t."+code,code);
+  list.appendChild(option);
+ });
 }
 
 function toggleOther(name){
@@ -276,11 +324,9 @@ function toggleOther(name){
 }
 
 document.getElementById("country").addEventListener("change",function(){
- const city=document.getElementById("city");
- city.value="";
- renderPlaces();
+ renderCityList();
+ toggleOther("country");
 });
-document.getElementById("city").addEventListener("change",function(){ toggleOther("city"); });
 
 /* One JPEG per photo, long side 1000px, and small enough for the server cap. */
 function shrinkImage(file){
@@ -371,9 +417,8 @@ async function submitAd(event){
  if(!/^\+[1-9]\d{7,14}$/.test(contact)){ setStatus(t("ads.err.number"),"err"); return; }
 
  const countryField=document.getElementById("country");
- const cityField=document.getElementById("city");
- const country=countryField.value==="other"?document.getElementById("countryOther").value.trim():label("ads.c."+countryField.value,countryField.value);
- const city=cityField.value==="other"?document.getElementById("cityOther").value.trim():label("ads.t."+cityField.value,cityField.value);
+ const country=countryField.value==="other"?document.getElementById("countryOther").value.trim():countryField.value;
+ const city=document.getElementById("city").value.trim();
 
  const payload={
   title:document.getElementById("title").value,
@@ -391,10 +436,14 @@ async function submitAd(event){
  setStatus(t("ads.posting"));
  try{
   await call("ads-create",payload);
+  const chosenCountry=countryField.value;
   document.getElementById("adForm").reset();
   document.getElementById("previews").innerHTML="";
   photoData=[];
-  renderPlaces();
+  renderCountries();
+  document.getElementById("country").value=chosenCountry;
+  renderCityList();
+  toggleOther("country");
   if(piUser) document.getElementById("sellerName").value=piUser.username;
   setStatus(t("ads.posted"),"ok");
   loadFeed(true);
@@ -458,7 +507,7 @@ function card(ad){
  const body=el("div",null,"ad-body");
  body.appendChild(el("div",Loka.fmtNumber(ad.price)+" π","ad-price"));
  body.appendChild(el("h3",ad.title,"ad-title"));
- body.appendChild(el("div",(ad.city||"")+", "+(ad.country||""),"ad-meta"));
+ body.appendChild(el("div",[ad.city,countryLabel(ad.country)].filter(Boolean).join(", "),"ad-meta"));
  body.appendChild(el("div",t("ads.by")+" "+(ad.seller_name||""),"ad-seller"));
  body.appendChild(el("p",ad.description,"ad-desc"));
  const actions=el("div",null,"ad-actions");
@@ -515,12 +564,12 @@ async function loadFeed(reset){
 
 if(document.readyState==="loading"){
  document.addEventListener("DOMContentLoaded",function(){
-  renderPlaces();
+  renderCountries();
   Loka.resolveNetwork().then(initPi);
   loadFeed(true);
  });
 }else{
- renderPlaces();
+ renderCountries();
  Loka.resolveNetwork().then(initPi);
  loadFeed(true);
 }
