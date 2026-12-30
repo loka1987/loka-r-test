@@ -55,6 +55,12 @@ create index if not exists {{prefix}}ad_reports_ad_idx on {{prefix}}ad_reports (
 alter table {{prefix}}ads enable row level security;
 alter table {{prefix}}ad_reports enable row level security;
 
+-- These tables are created after 0003 ran, so the service role grant that file
+-- makes for the other tables has to be repeated here. Without it every read comes
+-- back "permission denied for table".
+grant select, insert, update, delete on {{prefix}}ads to service_role;
+grant select, insert, update, delete on {{prefix}}ad_reports to service_role;
+
 -- Three reports hide an ad until it is looked at. The count is kept on the ad so
 -- the feed can show it without joining the reports table.
 create or replace function {{prefix}}count_ad_report() returns trigger language plpgsql as $$
