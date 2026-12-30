@@ -77,10 +77,13 @@ async function sellerOrders(req, res) {
       }
     }
 
+    /* Only a paid order is money. A pending one is listed, but it is not counted
+       into the sales total, so the page never shows uncollected money as earned. */
+    const PAID_STATUSES = new Set(['paid', 'paid_held', 'delivered', 'released']);
     let gross = 0;
     const orders = rows.map((o) => {
       const amount = money(o.amount != null ? o.amount : o.total_amount);
-      gross += amount;
+      if (PAID_STATUSES.has(String(o.status || ''))) gross += amount;
       return {
         id: o.id,
         payment_id: o.payment_id,
