@@ -92,7 +92,7 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-t
   <label for="price" data-i18n="ads.price"></label>
   <input id="price" type="number" min="0.01" max="100000000" step="0.01" required placeholder="100" dir="ltr">
   <label for="sellerName" data-i18n="ads.seller"></label>
-  <input id="sellerName" maxlength="60" required data-i18n-ph="ads.phSeller">
+  <input id="sellerName" maxlength="60" readonly aria-readonly="true" data-i18n-ph="ads.phSeller">
   <label for="contactType" data-i18n="ads.contactType"></label>
   <select id="contactType"></select>
   <label for="contact" data-i18n="ads.number"></label>
@@ -135,7 +135,7 @@ const COUNTRIES = [
   "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF",
   "GG", "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS",
   "GT", "GU", "GW", "GY", "HK", "HM", "HN", "HR", "HT", "HU",
-  "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IR", "IS", "IT",
+  "ID", "IE", "IM", "IN", "IO", "IQ", "IR", "IS", "IT",
   "JE", "JM", "JO", "JP", "KE", "KG", "KH", "KI", "KM", "KN",
   "KP", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK",
   "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME",
@@ -162,12 +162,73 @@ let piAccessToken = null;
 let piSdkReady = false;
 let photoData = [];
 let lastCursor = "";
+const SESSION_KEY = "loka_pi_session";
 
 function lokaToggle(){ Loka.toggleLang(); }
 function refreshLoginButton(){
  const b=document.getElementById("loginButton");
  if(!b||b.dataset.state==="user") return;
  b.textContent=t("nav.signIn");
+}
+
+function saveSession(auth){
+ try{
+  localStorage.setItem(SESSION_KEY,JSON.stringify({token:auth.accessToken,username:(auth.user&&auth.user.username)||"",uid:(auth.user&&auth.user.uid)||"",at:Date.now()}));
+ }catch(error){ console.warn("session save:",error); }
+}
+
+function loadSession(){
+ try{
+  const raw=localStorage.getItem(SESSION_KEY);
+  if(!raw) return null;
+  const saved=JSON.parse(raw);
+  return saved&&saved.token?saved:null;
+ }catch(error){ return null; }
+}
+
+function clearSession(){
+ try{ localStorage.removeItem(SESSION_KEY); }catch(error){}
+}
+
+function savedCountry(){
+ try{ return localStorage.getItem("loka_ads_country")||""; }catch(error){ return ""; }
+}
+
+function rememberCountry(code){
+ try{ if(code) localStorage.setItem("loka_ads_country",code); }catch(error){}
+}
+
+function paintSignedIn(){
+ const button=document.getElementById("loginButton");
+ if(button&&piUser){
+  button.disabled=false;
+  button.dataset.state="user";
+  button.textContent=piUser.username||"Pi";
+  button.setAttribute("dir","ltr");
+  button.title="Pi: "+(piUser.username||"");
+ }
+ const nameField=document.getElementById("sellerName");
+ if(nameField) nameField.value=piUser?(piUser.username||""):"";
+}
+
+/* A saved session only counts once the server has checked it with Pi, so the
+   page keeps you signed in when you come back from the home page. */
+async function restoreSession(){
+ const saved=loadSession();
+ if(!saved) return false;
+ try{
+  const response=await fetch("/api/stats?op=session",{headers:{Authorization:"Bearer "+saved.token}});
+  if(!response.ok) throw new Error("invalid session");
+  const data=await response.json();
+  if(!data||data.valid!==true) throw new Error("invalid session");
+  piUser={username:(data.user&&data.user.username)||saved.username||"",uid:(data.user&&data.user.uid)||saved.uid||""};
+  piAccessToken=saved.token;
+  paintSignedIn();
+  return true;
+ }catch(error){
+  clearSession();
+  return false;
+ }
 }
 window.LokaPage={ onLang:function(){ refreshLoginButton(); regionNames=null; renderCountries(); loadFeed(true); } };
 
@@ -210,9 +271,9 @@ function lokaEnsureSandbox(){
 /* The SDK is prepared in the background, but the button never depends on it
    having finished: a click prepares it on the spot and always says something. */
 function initPi(){
- if(lokaEnsureSandbox()) return;
- if(!window.Pi) return;
- window.Pi.init({version:"2.0",sandbox:isSandbox()}).then(function(){
+ if(lokaEnsureSandbox()) return Promise.resolve();
+ if(!window.Pi) return Promise.resolve();
+ return window.Pi.init({version:"2.0",sandbox:isSandbox()}).then(function(){
   piSdkReady=true;
  }).catch(function(error){ console.error("Pi SDK:",error); });
 }
@@ -246,12 +307,12 @@ async function loginPi(){
   if(!auth||!auth.user||!auth.accessToken) throw new Error(t("auth.incomplete"));
   piUser=auth.user;
   piAccessToken=auth.accessToken;
+  saveSession(auth);
   button.dataset.state="user";
   button.disabled=false;
   button.textContent=piUser.username;
   button.setAttribute("dir","ltr");
-  const nameField=document.getElementById("sellerName");
-  if(nameField&&!nameField.value) nameField.value=piUser.username;
+  paintSignedIn();
   setStatus(t("ads.signedIn"),"ok");
   loadFeed(true);
  }catch(error){
@@ -289,7 +350,7 @@ function countryLabel(value){
 function renderCountries(){
  const country=document.getElementById("country");
  if(!country) return;
- const keep=country.value;
+ const keep=country.value||savedCountry()||"EG";
  const options=COUNTRIES.map(function(code){
   return {value:code,text:countryLabel(code)};
  });
@@ -305,7 +366,8 @@ function renderCountries(){
  other.value="other";
  other.textContent=t("ads.other");
  country.appendChild(other);
- if(keep) country.value=keep;
+ if(keep==="other"||COUNTRIES.indexOf(keep)!==-1) country.value=keep;
+ else country.value="EG";
 
  renderCityList();
 
@@ -465,7 +527,7 @@ async function call(op,payload,query){
   body:payload?JSON.stringify(payload):undefined
  });
  const data=await response.json().catch(function(){ return {}; });
- if(!response.ok) throw new Error(data.error||"server");
+ if(!response.ok){ const error=new Error(data.error||"server"); error.data=data; throw error; }
  return data;
 }
 
@@ -498,23 +560,36 @@ async function submitAd(event){
  button.disabled=true;
  setStatus(t("ads.posting"));
  try{
-  await call("ads-create",payload);
+  const created=await call("ads-create",payload);
   const chosenCountry=countryField.value;
+  rememberCountry(chosenCountry);
   document.getElementById("adForm").reset();
   photoData=[];
   renderPreviews();
   renderCountries();
-  document.getElementById("country").value=chosenCountry;
+  if(chosenCountry&&chosenCountry!=="other") document.getElementById("country").value=chosenCountry;
   renderCityList();
   toggleOther("country");
   if(piUser) document.getElementById("sellerName").value=piUser.username;
+  /* The ad goes to the top of the feed straight away: a refresh that was
+     already running can land after the reload below, and a seller who cannot
+     see the ad posts it again and spends the daily limit. */
+  if(created&&created.ad) prependAd(created.ad);
   setStatus(t("ads.posted"),"ok");
   loadFeed(true);
  }catch(error){
-  setStatus(errText(error.message),"err");
+  if(error.message==="blocked"&&error.data&&error.data.word) setStatus(t("ads.err.blockedWord",{word:error.data.word}),"err");
+  else setStatus(errText(error.message),"err");
  }finally{
   button.disabled=false;
  }
+}
+
+function prependAd(ad){
+ const feed=document.getElementById("feed");
+ if(!feed||!ad) return;
+ if(feed.querySelector(".hint")) feed.innerHTML="";
+ feed.insertBefore(card(Object.assign({},ad,{mine:true})),feed.firstChild);
 }
 
 function el(tag,text,className){
@@ -574,9 +649,17 @@ function card(ad){
  body.appendChild(el("div",t("ads.by")+" "+(ad.seller_name||""),"ad-seller"));
  body.appendChild(el("p",ad.description,"ad-desc"));
  const actions=el("div",null,"ad-actions");
- actions.appendChild(contactLink(ad));
- const num=el("span",ad.contact,"ad-num");
- actions.appendChild(num);
+ if(ad.contact){
+  actions.appendChild(contactLink(ad));
+  actions.appendChild(el("span",ad.contact,"ad-num"));
+ }else{
+  /* No number for a visitor who has not signed in: the button asks for the
+     sign-in, and the feed comes back with the numbers once you are in. */
+  const reveal=el("button",t("ads.showNumber"),"ad-btn call");
+  reveal.type="button";
+  reveal.onclick=function(){ if(!piUser) loginPi(); else loadFeed(true); };
+  actions.appendChild(reveal);
+ }
  if(ad.mine){
   const sold=el("button",t("ads.sold"),"ad-btn sold");
   sold.type="button";
@@ -595,8 +678,9 @@ function card(ad){
 }
 
 let loading=false;
+let reloadQueued=false;
 async function loadFeed(reset){
- if(loading) return;
+ if(loading){ reloadQueued=reloadQueued||!!reset; return; }
  loading=true;
  const feed=document.getElementById("feed");
  const more=document.getElementById("more");
@@ -622,19 +706,19 @@ async function loadFeed(reset){
   feed.appendChild(el("p",errText(error.message),"hint"));
  }finally{
   loading=false;
+  if(reloadQueued){ reloadQueued=false; loadFeed(true); }
  }
 }
 
-if(document.readyState==="loading"){
- document.addEventListener("DOMContentLoaded",function(){
-  renderCountries();
-  Loka.resolveNetwork().then(initPi);
-  loadFeed(true);
- });
-}else{
+function boot(){
  renderCountries();
- Loka.resolveNetwork().then(initPi);
- loadFeed(true);
+ Loka.resolveNetwork().then(initPi).then(restoreSession).then(function(){ loadFeed(true); });
+}
+
+if(document.readyState==="loading"){
+ document.addEventListener("DOMContentLoaded",boot);
+}else{
+ boot();
 }
 
 trackVisit();
