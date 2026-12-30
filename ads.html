@@ -37,6 +37,10 @@ textarea{min-height:90px;resize:vertical}
 footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-top:1px solid #1d4a48;margin-top:30px}
 .lang{background:#16403f;color:var(--gold);font-size:13px;padding:9px 12px;border-radius:10px;white-space:nowrap}
 @media(max-width:600px){header{padding:12px 4%;gap:10px}.logo{font-size:22px;letter-spacing:2px}.header-actions{gap:8px}.lang{font-size:12px;padding:8px 10px}#loginButton{padding:10px 12px;font-size:13px}main{padding:18px 4%}}
+#photos{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.filebtn{display:block;text-align:center;background:#16403f;color:var(--gold);border:1px solid #2a5a57;border-radius:10px;padding:13px;cursor:pointer;font-weight:bold;font-size:15px}
+.filebtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#fileInfo{margin-top:8px}
 #previews{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 #previews img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #2a5a57}
 .ad{background:var(--card);border-radius:14px;overflow:hidden;margin-bottom:16px;border:1px solid #1d4a48}
@@ -92,7 +96,9 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-t
   <label for="contact" data-i18n="ads.number"></label>
   <input id="contact" type="tel" dir="ltr" maxlength="20" required data-i18n-ph="ads.phNumber">
   <label for="photos" data-i18n="ads.photos"></label>
-  <input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple required>
+  <input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+  <label class="filebtn" for="photos" data-i18n="ads.pickPhotos"></label>
+  <p id="fileInfo" class="hint"></p>
   <div id="previews"></div>
   <button class="submit" id="submitButton" type="submit" data-i18n="ads.post"></button>
   <div id="status" role="status" aria-live="polite"></div>
@@ -362,8 +368,10 @@ document.getElementById("photos").addEventListener("change",async function(event
  if(files.length>MAX_PHOTOS){
   setStatus(t("ads.err.photos"),"err");
   event.target.value="";
+  setFileInfo(0);
   return;
  }
+ setFileInfo(files.length);
  try{
   for(const file of files){
    const data=await shrinkImage(file);
@@ -387,6 +395,18 @@ function normalizePhone(value){
   .replace(/[\u0660-\u0669\u06f0-\u06f9]/g,function(d){ return String(d.charCodeAt(0)&15); })
   .replace(/[\s()-]/g,"")
   .replace(/^00/,"+");
+}
+
+function setFileInfo(count){
+ const info=document.getElementById("fileInfo");
+ if(!info) return;
+ info.textContent=count?Loka.count("ads.photosChosen",count):"";
+}
+
+/* The price reads number-then-unit in both languages: Arabic keeps it in one
+   right-to-left run, so the unit never jumps ahead of the number. */
+function priceText(value){
+ return Loka.fmtNumber(value)+" "+t("ads.unit");
 }
 
 function errText(code){
@@ -439,6 +459,7 @@ async function submitAd(event){
   const chosenCountry=countryField.value;
   document.getElementById("adForm").reset();
   document.getElementById("previews").innerHTML="";
+  setFileInfo(0);
   photoData=[];
   renderCountries();
   document.getElementById("country").value=chosenCountry;
@@ -505,7 +526,7 @@ function card(ad){
   pics.appendChild(img);
  });
  const body=el("div",null,"ad-body");
- body.appendChild(el("div",Loka.fmtNumber(ad.price)+" π","ad-price"));
+ body.appendChild(el("div",priceText(ad.price),"ad-price"));
  body.appendChild(el("h3",ad.title,"ad-title"));
  body.appendChild(el("div",[ad.city,countryLabel(ad.country)].filter(Boolean).join(", "),"ad-meta"));
  body.appendChild(el("div",t("ads.by")+" "+(ad.seller_name||""),"ad-seller"));
