@@ -41,6 +41,7 @@ a{color:var(--gold)}
 .details{background:#0d2628;border:1px solid #2a5a57;border-radius:12px;padding:14px;color:#cfe6e2;font-size:14px;line-height:1.9}
 .add{width:100%;margin-top:16px;font-size:16px}
 .note{color:var(--muted);font-size:14px;margin-top:12px;min-height:20px}
+.note.err{color:#ff9b9b}
 section.reviews{margin-top:34px}
 .section-title{font-size:21px;margin:0 0 14px}
 .review{background:var(--card);border:1px solid #1d4a48;border-radius:12px;padding:14px;margin-bottom:10px}
@@ -90,6 +91,7 @@ footer{text-align:center;padding:28px;color:var(--muted);border-top:1px solid #1
 </header>
 
 <div class="wrap">
+ <div id="loginStatus" class="note" role="status" aria-live="polite"></div>
  <div id="body"></div>
 </div>
 
@@ -217,21 +219,58 @@ async function restoreSession(){
  }
 }
 
+/* The SDK may still be starting when the button is pressed, so a click prepares
+   it here and always answers: a message, or the sign-in itself. */
+function setLoginStatus(message, isError){
+ const el=document.getElementById("loginStatus");
+ if(!el) return;
+ el.textContent=message||"";
+ el.className=isError?"note err":"note";
+}
+
+function withTimeout(promise,ms,message){
+ return Promise.race([promise,new Promise(function(_,reject){
+  setTimeout(function(){ reject(new Error(message)); },ms);
+ })]);
+}
+
 async function loginPi(){
- if(piUser||!piSdkReady)return;
+ if(piUser) return;
  const button=document.getElementById("loginButton");
- button.disabled=true;button.textContent=t("nav.signingIn");
- const timer=setTimeout(function(){ if(piUser)return; button.disabled=false; button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn"); },4000);
+ button.disabled=true;
+ button.textContent=t("nav.signingIn");
+ setLoginStatus(t("product.signingIn"));
+ const timer=setTimeout(function(){
+  if(piUser) return;
+  button.disabled=false;
+  button.dataset.state="";
+  button.removeAttribute("dir");button.removeAttribute("title");
+  button.textContent=t("nav.signIn");
+  setLoginStatus(t("product.err.slow"),true);
+ },15000);
  try{
+  if(!window.Pi) throw new Error(t("product.err.nosdk"));
+  if(!piSdkReady){
+   await withTimeout(window.Pi.init({version:"2.0",sandbox:isSandbox()}),10000,t("product.err.slow"));
+   piSdkReady=true;
+  }
   const auth=await window.Pi.authenticate(["username","payments"],function(){});
   if(!auth||!auth.user||!auth.accessToken)throw new Error(t("auth.incomplete"));
   piUser=auth.user; piAccessToken=auth.accessToken;
   saveSession(auth);
-  clearTimeout(timer); paintSignedIn();
+  clearTimeout(timer);
+  paintSignedIn();
+  setLoginStatus(t("auth.signedIn"));
   trackLogin();
   await load();
  }catch(error){
-  console.error("Pi login:",error); button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn"); clearTimeout(timer); button.disabled=false;
+  console.error("Pi login:",error);
+  clearTimeout(timer);
+  button.disabled=false;
+  button.dataset.state="";
+  button.removeAttribute("dir");button.removeAttribute("title");
+  button.textContent=t("nav.signIn");
+  setLoginStatus(t("auth.failed",{msg:error.message}),true);
  }
 }
 
