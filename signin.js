@@ -23,25 +23,34 @@
     return String(Date.now()) + Math.random().toString(16).slice(2);
   }
 
-  /* The SDK path builds the URL; the plain URL is the fallback when the SDK is absent. */
+  /* The SDK path builds the URL; the plain URL is the fallback when the SDK is
+     absent or its call does not leave the page. */
   function start() {
     var state = newState();
     try { sessionStorage.setItem(STATE_KEY, state); } catch (e) {}
+    var left = false;
+    function plain() {
+      if (left) return;
+      left = true;
+      var url = new URL("https://accounts.pinet.com/oauth/authorize");
+      url.searchParams.set("response_type", "token");
+      url.searchParams.set("client_id", CLIENT_ID);
+      url.searchParams.set("redirect_uri", redirectUri());
+      url.searchParams.set("scope", "username");
+      url.searchParams.set("state", state);
+      location.assign(url.toString());
+    }
     if (window.Pi && typeof window.Pi.signIn === "function") {
       try {
-        window.Pi.signIn({ clientId: CLIENT_ID, redirectUri: redirectUri(), scopes: ["username"], state: state });
+        var pending = window.Pi.signIn({ clientId: CLIENT_ID, redirectUri: redirectUri(), scopes: ["username"], state: state });
+        if (pending && typeof pending.catch === "function") pending.catch(function (e) { console.error("Pi.signIn:", e); plain(); });
+        setTimeout(plain, 1500);
         return;
       } catch (e) {
         console.error("Pi.signIn:", e);
       }
     }
-    var url = new URL("https://accounts.pinet.com/oauth/authorize");
-    url.searchParams.set("response_type", "token");
-    url.searchParams.set("client_id", CLIENT_ID);
-    url.searchParams.set("redirect_uri", redirectUri());
-    url.searchParams.set("scope", "username");
-    url.searchParams.set("state", state);
-    location.assign(url.toString());
+    plain();
   }
 
   function saveSession(token, me) {
