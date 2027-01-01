@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var l="ar";try{l=localStorage.getItem("loka_lang")==="en"?"en":"ar"}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";})();</script>
+<title data-i18n="signin.title">LOKA</title>
+<meta name="description" content="Sign in to LOKA with Pi.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%2354218a'/><text x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%23f5bd45'>L</text></svg>">
+<script src="https://sdk.minepi.com/pi-sdk.js" defer></script>
+<script src="/config.js"></script>
+<script src="/i18n.js"></script>
+<script src="/signin.js"></script>
+<style>
+:root{--bg:#08181a;--card:#123332;--line:#1d4a48;--gold:#f5bd45;--text:#eaf6f4;--muted:#9dbfbb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);gap:12px}
+.logo{font-weight:800;letter-spacing:2px;color:var(--gold);font-size:20px;text-decoration:none}
+.lang{background:#16403f;color:var(--gold);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer}
+main{max-width:520px;margin:0 auto;padding:48px 18px 60px;text-align:center}
+h1{font-size:22px;margin:0 0 10px}
+#status{font-size:15px;line-height:1.9;color:var(--muted);min-height:28px}
+#who{color:var(--gold);font-weight:800;direction:ltr;unicode-bidi:isolate}
+a.primary{display:inline-block;margin-top:22px;background:var(--gold);color:#0d2422;text-decoration:none;border-radius:10px;padding:11px 18px;font-weight:800;font-size:14px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:24px;border-top:1px solid var(--line)}
+footer a{color:var(--gold);text-decoration:none}
+.testnet-badge{position:fixed;bottom:10px;inset-inline-start:10px;z-index:99;background:#5a3d05;color:#ffd76e;font-size:12px;padding:6px 10px;border-radius:8px;font-family:Arial,sans-serif}
+</style>
+</head>
+<body>
+<div id="netBanner" class="testnet-badge" data-i18n="testnet.badge" hidden></div>
+<header>
+ <a class="logo" href="/" translate="no">LOKA</a>
+ <button class="lang" onclick="Loka.toggleLang()" data-i18n="lang.switch"></button>
+</header>
+<main>
+ <h1 data-i18n="signin.title"></h1>
+ <div id="status" role="status" aria-live="polite" data-i18n="signin.working"></div>
+ <a class="primary" href="/" data-i18n="signin.back"></a>
+</main>
+<footer>
+ <p data-i18n="footer.tagline"></p>
+ <p><a href="/legal" data-i18n="nav.legal"></a></p>
+</footer>
+<script>
+"use strict";
+function setStatus(key, extra) {
+  const el = document.getElementById("status");
+  if (!el) return;
+  el.setAttribute("data-i18n", key);
+  el.textContent = Loka.t(key) + (extra ? " " : "");
+  if (extra) {
+    const span = document.createElement("span");
+    span.id = "who";
+    span.setAttribute("translate", "no");
+    span.textContent = extra;
+    el.appendChild(span);
+  }
+}
+
+async function start() {
+  const result = await LokaSignIn.handleCallback();
+  if (result.status === "ok") {
+    setStatus("signin.ok", result.user.username ? "@" + result.user.username : "");
+    return;
+  }
+  if (result.status === "badState") { setStatus("signin.state"); return; }
+  if (result.status === "none") { setStatus("signin.empty"); return; }
+  console.error("Pi Sign-In:", result.error || "unknown");
+  setStatus("signin.failed");
+}
+
+window.LokaPage = { onLang: function () { const el = document.getElementById("status"); if (el) el.textContent = Loka.t(el.getAttribute("data-i18n") || "signin.working"); } };
+
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+else start();
+</script>
+</body>
+</html>
