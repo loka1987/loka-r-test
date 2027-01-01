@@ -161,13 +161,16 @@ function setStatus(message, cls) {
   el.className = cls || "";
 }
 
-/* The prompt under the page title is what a signed-out visitor reads and taps. */
-function setSignInNote(text) {
+/* The prompt under the page title is what a signed-out visitor reads and taps.
+   The note keeps its key on the element, so a language switch re-renders it. */
+function setSignInNote(key) {
   const note = document.getElementById("signInNote");
-  if (note) note.textContent = text || "";
+  if (!note) return;
+  if (key) { note.setAttribute("data-i18n", key); note.textContent = t(key); }
+  else { note.removeAttribute("data-i18n"); note.textContent = ""; }
 }
 function promptSignIn() {
-  setSignInNote(t("nav.signingIn"));
+  setSignInNote("nav.signingIn");
   loginPi();
 }
 
@@ -209,7 +212,7 @@ async function loginPi() {
     button.disabled = false;
     button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn");
     document.getElementById("status").innerHTML = '<div>'+escapeHTML(t("auth.openLink"))+'</div><div><a href="https://'+escapeHTML(location.host)+'" translate="no">'+escapeHTML(location.host)+'</a></div>';
-    setSignInNote(t("auth.openLink"));
+    setSignInNote("auth.openLink");
   }, 8000);
   try {
     const auth = await window.Pi.authenticate(["username", "payments"], (payment) => {
@@ -227,7 +230,7 @@ async function loginPi() {
     button.disabled = false;
     button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn");
     setStatus(t("auth.failed",{msg:error.message}), "err");
-    setSignInNote(t("auth.failed",{msg:error.message}));
+    setSignInNote("auth.openLink");
   }
 }
 
