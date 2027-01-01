@@ -99,9 +99,11 @@ async function confirmReceipt(orderId,button){
 }
 
 let lastOrders=null;
+let signedOutPrompt=false;
 
 function render(orders){
  lastOrders=orders;
+ signedOutPrompt=false;
  const list=document.getElementById("list");
  if(!orders.length){ list.innerHTML='<p class="empty">'+esc(Loka.t("purchases.none"))+'</p>'; return; }
  list.innerHTML=orders.map(function(o,i){
@@ -135,7 +137,7 @@ function toggleDelivery(i,button){
  button.textContent=Loka.t("purchases.hide");
 }
 
-window.LokaPage={ onLang:function(){ if(lastOrders) render(lastOrders); } };
+window.LokaPage={ onLang:function(){ if(lastOrders) render(lastOrders); if(signedOutPrompt) showSignIn(); } };
 
 function isSandbox(){ return window.LOKA_NETWORK === "testnet"; }
 
@@ -185,6 +187,7 @@ async function piLogin(){
 }
 
 function showSignIn(){
+ signedOutPrompt=true;
  setSignInButton(true);
  statusEl().innerHTML=esc(Loka.t("purchases.signIn"))+' <span style="display:block;margin-top:6px">'+esc(Loka.t("purchases.needBrowser"))+'</span>'
   +'<button class="primary" style="margin-top:10px" onclick="signInAndLoad()">'+esc(Loka.t("purchases.signInBtn"))+'</button>';
