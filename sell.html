@@ -55,6 +55,11 @@ footer{text-align:center;padding:28px;color:var(--muted);font-size:13px;border-t
  <h1 data-i18n="sell.title"></h1>
  <p class="hint" data-i18n="sell.hint"></p>
  <p id="closed" class="hint" data-i18n="sell.closed" hidden></p>
+ <div id="signInPrompt">
+  <p class="hint" data-i18n="sell.signInPrompt"></p>
+  <button class="login" id="promptSignInButton" onclick="promptSignIn()" data-i18n="nav.signIn"></button>
+  <p class="hint" id="signInNote" role="status" aria-live="polite"></p>
+ </div>
  <form id="sellForm" onsubmit="submitProduct(event)" hidden>
   <label for="name" data-i18n="sell.name"></label>
   <input id="name" maxlength="80" required data-i18n-ph="sell.phName">
@@ -156,6 +161,16 @@ function setStatus(message, cls) {
   el.className = cls || "";
 }
 
+/* The prompt under the page title is what a signed-out visitor reads and taps. */
+function setSignInNote(text) {
+  const note = document.getElementById("signInNote");
+  if (note) note.textContent = text || "";
+}
+function promptSignIn() {
+  setSignInNote(t("nav.signingIn"));
+  loginPi();
+}
+
 function lokaEnsureSandbox(){
  /* The Pi SDK decides sandbox mode from ?sandbox=true or the Pi Browser ancestor origin,
     not from init({sandbox}). A testnet app opened by URL needs the query flag once. */
@@ -194,6 +209,7 @@ async function loginPi() {
     button.disabled = false;
     button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn");
     document.getElementById("status").innerHTML = '<div>'+escapeHTML(t("auth.openLink"))+'</div><div><a href="https://'+escapeHTML(location.host)+'" translate="no">'+escapeHTML(location.host)+'</a></div>';
+    setSignInNote(t("auth.openLink"));
   }, 8000);
   try {
     const auth = await window.Pi.authenticate(["username", "payments"], (payment) => {
@@ -211,6 +227,7 @@ async function loginPi() {
     button.disabled = false;
     button.dataset.state="";button.removeAttribute("dir");button.removeAttribute("title");button.textContent=t("nav.signIn");
     setStatus(t("auth.failed",{msg:error.message}), "err");
+    setSignInNote(t("auth.failed",{msg:error.message}));
   }
 }
 
@@ -266,8 +283,10 @@ function savedToken(){
 async function applyOwnerGate(){
  const form=document.getElementById("sellForm");
  const closed=document.getElementById("closed");
+ const prompt=document.getElementById("signInPrompt");
  const token=savedToken();
- if(!token){ if(form) form.hidden=true; if(closed) closed.hidden=false; return; }
+ if(!token){ if(form) form.hidden=true; if(closed) closed.hidden=false; if(prompt) prompt.hidden=false; return; }
+ if(prompt) prompt.hidden=true;
  try{
   const r=await fetch("/api/products/list?op=owner",{headers:{Authorization:"Bearer "+token}});
   const data=r.ok?await r.json():{owner:false};
