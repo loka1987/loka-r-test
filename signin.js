@@ -23,34 +23,24 @@
     return String(Date.now()) + Math.random().toString(16).slice(2);
   }
 
-  /* The SDK path builds the URL; the plain URL is the fallback when the SDK is
-     absent or its call does not leave the page. */
+  /* The authorize URL is built here and the browser leaves at once.
+     Pi.signIn() was the first version of this, but in a normal browser it can
+     return without navigating until the SDK has finished initialising, so the
+     first taps did nothing. The plain OAuth flow (guide section 4.2) is the same
+     request and always navigates. */
+  var leaving = false;
   function start() {
+    if (leaving) return;
+    leaving = true;
     var state = newState();
     try { sessionStorage.setItem(STATE_KEY, state); } catch (e) {}
-    var left = false;
-    function plain() {
-      if (left) return;
-      left = true;
-      var url = new URL("https://accounts.pinet.com/oauth/authorize");
-      url.searchParams.set("response_type", "token");
-      url.searchParams.set("client_id", CLIENT_ID);
-      url.searchParams.set("redirect_uri", redirectUri());
-      url.searchParams.set("scope", "username");
-      url.searchParams.set("state", state);
-      location.assign(url.toString());
-    }
-    if (window.Pi && typeof window.Pi.signIn === "function") {
-      try {
-        var pending = window.Pi.signIn({ clientId: CLIENT_ID, redirectUri: redirectUri(), scopes: ["username"], state: state });
-        if (pending && typeof pending.catch === "function") pending.catch(function (e) { console.error("Pi.signIn:", e); plain(); });
-        setTimeout(plain, 1500);
-        return;
-      } catch (e) {
-        console.error("Pi.signIn:", e);
-      }
-    }
-    plain();
+    var url = new URL("https://accounts.pinet.com/oauth/authorize");
+    url.searchParams.set("response_type", "token");
+    url.searchParams.set("client_id", CLIENT_ID);
+    url.searchParams.set("redirect_uri", redirectUri());
+    url.searchParams.set("scope", "username");
+    url.searchParams.set("state", state);
+    location.assign(url.toString());
   }
 
   function saveSession(token, me) {
@@ -91,8 +81,19 @@
 
   /* One capture listener covers every sign-in button on every page that loads this
      file, and stays out of the way inside Pi Browser. */
+  function signInControl(el) {
+    if (!el || !el.closest) return null;
+    var hit = el.closest("#loginButton, #signInBtn, #promptSignInButton, #status button, [data-pi-signin]");
+    if (hit) return hit;
+    var control = el.closest("button, a");
+    if (!control) return null;
+    var label = "";
+    try { label = window.Loka && Loka.t ? Loka.t("nav.signIn") : ""; } catch (e) {}
+    return label && (control.textContent || "").trim() === label ? control : null;
+  }
+
   document.addEventListener("click", function (ev) {
-    var el = ev.target && ev.target.closest ? ev.target.closest("#loginButton, #signInBtn, #promptSignInButton, [data-pi-signin]") : null;
+    var el = signInControl(ev.target);
     if (!el || inPiBrowser()) return;
     ev.preventDefault();
     ev.stopPropagation();
