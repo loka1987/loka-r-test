@@ -56,8 +56,8 @@ export const LUCK_MESSAGES = [
  },
  {
   "i": 10,
-  "ar": "حاجة كنت خايف تخسرها هتفضل معاك، ومكسب صغير جاي.",
-  "en": "Something you feared losing will stay with you, and a small win is on its way."
+  "ar": "حاجة كنت خايف تخسرها هتفضل معاك، وحاجة حلوة صغيرة جاية في طريقك.",
+  "en": "Something you feared losing will stay with you, and something small and good is on its way."
  },
  {
   "i": 11,
